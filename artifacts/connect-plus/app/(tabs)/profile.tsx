@@ -22,6 +22,13 @@ import { useAuth } from "@/context/AuthContext";
 import { getPhotoSource } from "@/data/mockData";
 import * as Haptics from "expo-haptics";
 
+function getProfilePhotoSource(key: string) {
+  if (key.startsWith("file://") || key.startsWith("content://") || key.startsWith("http")) {
+    return { uri: key };
+  }
+  return getPhotoSource(key);
+}
+
 const INTERESTS_ALL = [
   "Photography", "Hiking", "Coffee", "Music", "Art", "Travel",
   "Gaming", "Movies", "Books", "Cooking", "Yoga", "Cycling",
@@ -124,7 +131,7 @@ export default function MyProfileScreen() {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: botPad }}>
         {/* Hero */}
         <View style={styles.hero}>
-          <Image source={getPhotoSource(photoKey)} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={getProfilePhotoSource(photoKey)} style={StyleSheet.absoluteFill} contentFit="cover" />
           <LinearGradient
             colors={["rgba(0,0,0,0.2)", "transparent", "rgba(0,0,0,0.65)"]}
             style={StyleSheet.absoluteFill}

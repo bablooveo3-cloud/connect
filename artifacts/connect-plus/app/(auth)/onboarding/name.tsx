@@ -7,6 +7,7 @@ import {
   TextInput,
   Platform,
   KeyboardAvoidingView,
+  ScrollView,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -24,7 +25,7 @@ export default function NameStep() {
   const [name, setName] = useState("");
 
   const topPad = insets.top + (Platform.OS === "web" ? 67 : 24);
-  const botPad = insets.bottom + (Platform.OS === "web" ? 34 : 32);
+  const botPad = insets.bottom + (Platform.OS === "web" ? 34 : 24);
 
   async function handleNext() {
     if (!name.trim()) return;
@@ -37,7 +38,11 @@ export default function NameStep() {
       style={[styles.container, { backgroundColor: colors.background }]}
       behavior={Platform.OS === "ios" ? "padding" : "height"}
     >
-      <View style={[styles.inner, { paddingTop: topPad, paddingBottom: botPad }]}>
+      <ScrollView
+        contentContainerStyle={[styles.scrollContent, { paddingTop: topPad }]}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <View style={styles.progressRow}>
           {Array.from({ length: TOTAL }).map((_, i) => (
             <View
@@ -64,14 +69,23 @@ export default function NameStep() {
           onChangeText={setName}
           autoFocus
           maxLength={30}
+          returnKeyType="done"
+          onSubmitEditing={handleNext}
         />
 
         <Text style={[styles.hint, { color: colors.mutedForeground }]}>
-          {name.length}/30
+          {name.length}/30 characters
         </Text>
 
-        <View style={styles.spacer} />
+        <View style={styles.note}>
+          <Ionicons name="information-circle-outline" size={16} color={colors.mutedForeground} />
+          <Text style={[styles.noteText, { color: colors.mutedForeground }]}>
+            Your name is public and shown to others on Connect+
+          </Text>
+        </View>
+      </ScrollView>
 
+      <View style={[styles.footer, { paddingBottom: botPad, borderTopColor: colors.border, backgroundColor: colors.background }]}>
         <Pressable
           style={[styles.nextBtn, { backgroundColor: colors.primary }, !name.trim() && styles.disabled]}
           onPress={handleNext}
@@ -87,7 +101,7 @@ export default function NameStep() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  inner: { flex: 1, paddingHorizontal: 24 },
+  scrollContent: { paddingHorizontal: 24, paddingBottom: 16, flexGrow: 1 },
   progressRow: { flexDirection: "row", gap: 6, marginBottom: 24 },
   progressDot: { flex: 1, height: 3, borderRadius: 2 },
   backBtn: { marginBottom: 24, alignSelf: "flex-start", padding: 4 },
@@ -101,8 +115,14 @@ const styles = StyleSheet.create({
     fontSize: 22,
     fontFamily: "Inter_500Medium",
   },
-  hint: { fontSize: 12, fontFamily: "Inter_400Regular", textAlign: "right", marginTop: 8 },
-  spacer: { flex: 1 },
+  hint: { fontSize: 12, fontFamily: "Inter_400Regular", textAlign: "right", marginTop: 8, marginBottom: 16 },
+  note: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
+  noteText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", lineHeight: 18 },
+  footer: {
+    paddingHorizontal: 24,
+    paddingTop: 14,
+    borderTopWidth: 1,
+  },
   nextBtn: {
     borderRadius: 14,
     paddingVertical: 17,
