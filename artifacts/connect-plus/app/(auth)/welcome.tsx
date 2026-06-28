@@ -19,84 +19,110 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
-const { width } = Dimensions.get("window");
+const { width, height } = Dimensions.get("window");
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
 
-  const logoScale = useSharedValue(0.6);
+  const logoScale = useSharedValue(0.8);
   const logoOpacity = useSharedValue(0);
-  const titleOpacity = useSharedValue(0);
-  const subtitleOpacity = useSharedValue(0);
+  const contentOpacity = useSharedValue(0);
+  const buttonsTranslate = useSharedValue(24);
   const buttonsOpacity = useSharedValue(0);
 
   useEffect(() => {
-    logoOpacity.value = withDelay(300, withTiming(1, { duration: 600 }));
-    logoScale.value = withDelay(300, withSpring(1, { damping: 10 }));
-    titleOpacity.value = withDelay(700, withTiming(1, { duration: 600 }));
-    subtitleOpacity.value = withDelay(1000, withTiming(1, { duration: 600 }));
-    buttonsOpacity.value = withDelay(1300, withTiming(1, { duration: 600 }));
+    logoOpacity.value = withTiming(1, { duration: 500 });
+    logoScale.value = withSpring(1, { damping: 12 });
+    contentOpacity.value = withDelay(300, withTiming(1, { duration: 500 }));
+    buttonsOpacity.value = withDelay(500, withTiming(1, { duration: 400 }));
+    buttonsTranslate.value = withDelay(500, withSpring(0, { damping: 14 }));
   }, []);
 
   const logoStyle = useAnimatedStyle(() => ({
     opacity: logoOpacity.value,
     transform: [{ scale: logoScale.value }],
   }));
-  const titleStyle = useAnimatedStyle(() => ({ opacity: titleOpacity.value }));
-  const subtitleStyle = useAnimatedStyle(() => ({ opacity: subtitleOpacity.value }));
-  const buttonsStyle = useAnimatedStyle(() => ({ opacity: buttonsOpacity.value }));
+  const contentStyle = useAnimatedStyle(() => ({ opacity: contentOpacity.value }));
+  const buttonsStyle = useAnimatedStyle(() => ({
+    opacity: buttonsOpacity.value,
+    transform: [{ translateY: buttonsTranslate.value }],
+  }));
 
-  const topPad = insets.top + (Platform.OS === "web" ? 67 : 40);
-  const botPad = insets.bottom + (Platform.OS === "web" ? 34 : 32);
+  const topPad = insets.top + (Platform.OS === "web" ? 67 : 48);
+  const botPad = insets.bottom + (Platform.OS === "web" ? 34 : 40);
 
   return (
     <LinearGradient
-      colors={["#1A0533", "#3B0764", "#7C3AED"]}
+      colors={["#0D0010", "#2D0052", "#5B21B6", "#7C3AED"]}
       style={styles.container}
       start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
+      end={{ x: 0.6, y: 1 }}
     >
-      <View style={[styles.circle, styles.circle1]} />
-      <View style={[styles.circle, styles.circle2]} />
-      <View style={[styles.circle, styles.circle3]} />
+      {/* Decorative blobs */}
+      <View style={[styles.blob, styles.blob1]} />
+      <View style={[styles.blob, styles.blob2]} />
+      <View style={[styles.blob, styles.blob3]} />
 
       <View style={[styles.content, { paddingTop: topPad, paddingBottom: botPad }]}>
-        <Animated.View style={[styles.logoContainer, logoStyle]}>
-          <View style={styles.logoCircle}>
-            <Ionicons name="heart" size={48} color="#7C3AED" />
+        {/* Logo */}
+        <Animated.View style={[styles.logoWrap, logoStyle]}>
+          <View style={styles.logoRing}>
+            <LinearGradient
+              colors={["#fff", "#F3E8FF"]}
+              style={styles.logoCircle}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+            >
+              <Ionicons name="heart" size={44} color="#7C3AED" />
+            </LinearGradient>
           </View>
         </Animated.View>
 
-        <Animated.View style={[styles.titleContainer, titleStyle]}>
+        {/* Title */}
+        <Animated.View style={[styles.titleWrap, contentStyle]}>
           <Text style={styles.appName}>Connect+</Text>
           <Text style={styles.tagline}>Your authentic community</Text>
         </Animated.View>
 
-        <Animated.View style={[styles.subtitleContainer, subtitleStyle]}>
-          <Text style={styles.subtitle}>
-            A safe space to meet people who celebrate who you are.
-          </Text>
+        {/* Feature highlights */}
+        <Animated.View style={[styles.features, contentStyle]}>
+          {[
+            { icon: "shield-checkmark-outline" as const, text: "Safe & inclusive space" },
+            { icon: "location-outline" as const, text: "Meet people nearby" },
+            { icon: "heart-outline" as const, text: "Authentic connections" },
+          ].map(({ icon, text }) => (
+            <View key={text} style={styles.featureRow}>
+              <View style={styles.featureIcon}>
+                <Ionicons name={icon} size={16} color="rgba(255,255,255,0.9)" />
+              </View>
+              <Text style={styles.featureText}>{text}</Text>
+            </View>
+          ))}
         </Animated.View>
 
         <View style={styles.spacer} />
 
-        <Animated.View style={[styles.buttonsContainer, buttonsStyle]}>
+        {/* Buttons */}
+        <Animated.View style={[styles.buttons, buttonsStyle]}>
           <Pressable
-            style={({ pressed }) => [styles.primaryButton, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9, transform: [{ scale: 0.98 }] }]}
             onPress={() => router.push("/(auth)/register")}
           >
-            <Text style={styles.primaryButtonText}>Create Account</Text>
+            <Text style={styles.primaryBtnText}>Get Started</Text>
+            <View style={styles.primaryBtnArrow}>
+              <Ionicons name="arrow-forward" size={18} color="#7C3AED" />
+            </View>
           </Pressable>
 
           <Pressable
-            style={({ pressed }) => [styles.secondaryButton, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.secondaryBtn, pressed && { opacity: 0.8 }]}
             onPress={() => router.push("/(auth)/login")}
           >
-            <Text style={styles.secondaryButtonText}>I already have an account</Text>
+            <Text style={styles.secondaryBtnText}>I already have an account</Text>
           </Pressable>
 
           <Text style={styles.terms}>
-            By continuing you agree to our Terms of Service and Privacy Policy
+            By continuing, you agree to our Terms of Service and Privacy Policy
           </Text>
         </Animated.View>
       </View>
@@ -106,92 +132,121 @@ export default function WelcomeScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  circle: {
+  blob: {
     position: "absolute",
     borderRadius: 999,
-    backgroundColor: "rgba(255,255,255,0.05)",
+    backgroundColor: "rgba(255,255,255,0.06)",
   },
-  circle1: {
-    width: width * 0.9,
-    height: width * 0.9,
-    top: -width * 0.3,
+  blob1: {
+    width: width * 0.85,
+    height: width * 0.85,
+    top: -width * 0.25,
     right: -width * 0.2,
   },
-  circle2: {
-    width: width * 0.55,
-    height: width * 0.55,
-    bottom: "20%",
-    left: -width * 0.2,
+  blob2: {
+    width: width * 0.6,
+    height: width * 0.6,
+    bottom: height * 0.15,
+    left: -width * 0.25,
   },
-  circle3: {
-    width: width * 0.35,
-    height: width * 0.35,
-    bottom: "8%",
-    right: width * 0.05,
+  blob3: {
+    width: width * 0.4,
+    height: width * 0.4,
+    bottom: height * 0.05,
+    right: -width * 0.05,
   },
   content: {
     flex: 1,
-    paddingHorizontal: 32,
+    paddingHorizontal: 28,
     alignItems: "center",
   },
-  logoContainer: { marginBottom: 28 },
+  logoWrap: { marginBottom: 32 },
+  logoRing: {
+    width: 108,
+    height: 108,
+    borderRadius: 54,
+    borderWidth: 1.5,
+    borderColor: "rgba(255,255,255,0.25)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
   logoCircle: {
-    width: 96,
-    height: 96,
-    borderRadius: 48,
-    backgroundColor: "rgba(255,255,255,0.95)",
+    width: 92,
+    height: 92,
+    borderRadius: 46,
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#7C3AED",
-    shadowOffset: { width: 0, height: 8 },
-    shadowOpacity: 0.4,
-    shadowRadius: 20,
-    elevation: 10,
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.5,
+    shadowRadius: 24,
+    elevation: 12,
   },
-  titleContainer: { alignItems: "center", marginBottom: 16 },
+  titleWrap: { alignItems: "center", marginBottom: 36 },
   appName: {
-    fontSize: 48,
+    fontSize: 52,
     fontFamily: "Inter_700Bold",
     color: "#FFFFFF",
-    letterSpacing: -1,
+    letterSpacing: -2,
   },
   tagline: {
     fontSize: 16,
     fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.7)",
-    marginTop: 4,
-  },
-  subtitleContainer: { marginBottom: 24 },
-  subtitle: {
-    fontSize: 16,
-    fontFamily: "Inter_400Regular",
     color: "rgba(255,255,255,0.6)",
-    textAlign: "center",
-    lineHeight: 24,
+    marginTop: 6,
+    letterSpacing: 0.2,
+  },
+  features: { width: "100%", gap: 14 },
+  featureRow: { flexDirection: "row", alignItems: "center", gap: 12 },
+  featureIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  featureText: {
+    fontSize: 15,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.8)",
   },
   spacer: { flex: 1 },
-  buttonsContainer: { width: "100%", gap: 12, alignItems: "center" },
-  primaryButton: {
+  buttons: { width: "100%", gap: 12, alignItems: "center" },
+  primaryBtn: {
     width: "100%",
     backgroundColor: "#FFFFFF",
+    borderRadius: 18,
     paddingVertical: 17,
-    borderRadius: 16,
+    paddingHorizontal: 24,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
   },
-  primaryButtonText: {
-    fontSize: 16,
-    fontFamily: "Inter_600SemiBold",
+  primaryBtnText: {
+    flex: 1,
+    fontSize: 17,
+    fontFamily: "Inter_700Bold",
     color: "#7C3AED",
+    textAlign: "center",
   },
-  secondaryButton: {
+  primaryBtnArrow: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#F3E8FF",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  secondaryBtn: {
     width: "100%",
     borderWidth: 1.5,
-    borderColor: "rgba(255,255,255,0.35)",
+    borderColor: "rgba(255,255,255,0.3)",
+    borderRadius: 18,
     paddingVertical: 17,
-    borderRadius: 16,
     alignItems: "center",
   },
-  secondaryButtonText: {
+  secondaryBtnText: {
     fontSize: 16,
     fontFamily: "Inter_500Medium",
     color: "rgba(255,255,255,0.85)",
@@ -199,9 +254,9 @@ const styles = StyleSheet.create({
   terms: {
     fontSize: 12,
     fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.35)",
+    color: "rgba(255,255,255,0.3)",
     textAlign: "center",
-    paddingHorizontal: 16,
+    paddingHorizontal: 12,
+    lineHeight: 18,
   },
-  pressed: { opacity: 0.8 },
 });

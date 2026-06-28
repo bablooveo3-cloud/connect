@@ -12,8 +12,9 @@ import { Image } from "expo-image";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useColors } from "@/hooks/useColors";
-import { MOCK_CONVERSATIONS, MockConversation, getPhotoSource } from "@/data/mockData";
+import { MOCK_CONVERSATIONS, MOCK_USERS, MockConversation, getPhotoSource } from "@/data/mockData";
 
 export default function MessagesScreen() {
   const colors = useColors();
@@ -26,6 +27,8 @@ export default function MessagesScreen() {
     c.user.name.toLowerCase().includes(search.toLowerCase())
   );
 
+  const onlineUsers = MOCK_USERS.filter((u) => u.isOnline).slice(0, 6);
+
   function ConversationItem({ item }: { item: MockConversation }) {
     return (
       <Pressable
@@ -36,13 +39,9 @@ export default function MessagesScreen() {
         ]}
         onPress={() => router.push(`/chat/${item.id}`)}
       >
-        <View style={styles.avatarContainer}>
-          <View style={[styles.avatar, { borderRadius: 26 }]}>
-            <Image
-              source={getPhotoSource(item.user.photoKey)}
-              style={StyleSheet.absoluteFill}
-              contentFit="cover"
-            />
+        <View style={styles.avatarWrap}>
+          <View style={[styles.avatar, { borderRadius: 27 }]}>
+            <Image source={getPhotoSource(item.user.photoKey)} style={StyleSheet.absoluteFill} contentFit="cover" />
           </View>
           {item.user.isOnline && <View style={styles.onlineDot} />}
         </View>
@@ -64,7 +63,7 @@ export default function MessagesScreen() {
               style={[
                 styles.lastMessage,
                 { color: item.unread > 0 ? colors.foreground : colors.mutedForeground },
-                item.unread > 0 && styles.boldMessage,
+                item.unread > 0 && { fontFamily: "Inter_500Medium" },
               ]}
               numberOfLines={1}
             >
@@ -88,14 +87,47 @@ export default function MessagesScreen() {
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => <ConversationItem item={item} />}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 100),
-        }}
+        contentContainerStyle={{ paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 100) }}
         ListHeaderComponent={
-          <View style={[styles.header, { paddingTop: topPad + 12 }]}>
-            <Text style={[styles.headerTitle, { color: colors.foreground }]}>Messages</Text>
-            <View style={[styles.searchBar, { backgroundColor: colors.input, borderColor: colors.border }]}>
-              <Ionicons name="search-outline" size={18} color={colors.mutedForeground} />
+          <View style={{ paddingTop: topPad + 14, paddingBottom: 4 }}>
+            {/* Title */}
+            <View style={[styles.titleRow, { paddingHorizontal: 16, paddingBottom: 14 }]}>
+              <Text style={[styles.title, { color: colors.foreground }]}>Messages</Text>
+              <Pressable style={[styles.newChatBtn, { backgroundColor: colors.card, borderColor: colors.border }]}>
+                <Ionicons name="create-outline" size={20} color={colors.foreground} />
+              </Pressable>
+            </View>
+
+            {/* Online now row */}
+            <View style={{ paddingLeft: 16, marginBottom: 16 }}>
+              <Text style={[styles.sectionLabel, { color: colors.mutedForeground, paddingBottom: 12 }]}>
+                Online Now
+              </Text>
+              <FlatList
+                horizontal
+                data={onlineUsers}
+                keyExtractor={(u) => u.id}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={{ gap: 14, paddingRight: 16 }}
+                renderItem={({ item: u }) => (
+                  <Pressable style={styles.onlineUser} onPress={() => router.push(`/profile/${u.id}`)}>
+                    <View style={styles.onlineAvatarWrap}>
+                      <View style={[styles.onlineAvatar, { borderColor: colors.primary }]}>
+                        <Image source={getPhotoSource(u.photoKey)} style={StyleSheet.absoluteFill} contentFit="cover" />
+                      </View>
+                      <View style={styles.onlineAvatarDot} />
+                    </View>
+                    <Text style={[styles.onlineName, { color: colors.foreground }]} numberOfLines={1}>
+                      {u.name.split(" ")[0]}
+                    </Text>
+                  </Pressable>
+                )}
+              />
+            </View>
+
+            {/* Search */}
+            <View style={[styles.searchBar, { backgroundColor: colors.input, borderColor: colors.border, marginHorizontal: 16, marginBottom: 8 }]}>
+              <Ionicons name="search-outline" size={17} color={colors.mutedForeground} />
               <TextInput
                 style={[styles.searchInput, { color: colors.foreground }]}
                 placeholder="Search conversations..."
@@ -104,14 +136,20 @@ export default function MessagesScreen() {
                 onChangeText={setSearch}
               />
             </View>
+
+            {filtered.length > 0 && (
+              <Text style={[styles.sectionLabel, { color: colors.mutedForeground, paddingHorizontal: 16, paddingTop: 8 }]}>
+                All Messages
+              </Text>
+            )}
           </View>
         }
         ListEmptyComponent={
           <View style={styles.empty}>
-            <Ionicons name="chatbubbles-outline" size={48} color={colors.mutedForeground} />
+            <Ionicons name="chatbubbles-outline" size={52} color={colors.mutedForeground} />
             <Text style={[styles.emptyTitle, { color: colors.foreground }]}>No messages yet</Text>
             <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
-              Start a conversation from the Nearby tab
+              Like someone's profile to start a conversation
             </Text>
           </View>
         }
@@ -122,12 +160,38 @@ export default function MessagesScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: {
-    paddingHorizontal: 16,
-    paddingBottom: 16,
-    gap: 14,
+  titleRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  title: { fontSize: 28, fontFamily: "Inter_700Bold", letterSpacing: -0.5 },
+  newChatBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  headerTitle: { fontSize: 26, fontFamily: "Inter_700Bold" },
+  sectionLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 0.6 },
+  onlineUser: { alignItems: "center", gap: 6, width: 60 },
+  onlineAvatarWrap: { position: "relative" },
+  onlineAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    overflow: "hidden",
+    borderWidth: 2.5,
+  },
+  onlineAvatarDot: {
+    position: "absolute",
+    bottom: 1,
+    right: 1,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
+    backgroundColor: "#22C55E",
+    borderWidth: 2,
+    borderColor: "#fff",
+  },
+  onlineName: { fontSize: 12, fontFamily: "Inter_500Medium", textAlign: "center" },
   searchBar: {
     flexDirection: "row",
     alignItems: "center",
@@ -135,9 +199,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 14,
     paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingVertical: 12,
   },
   searchInput: { flex: 1, fontSize: 15, fontFamily: "Inter_400Regular" },
+  // Conversation item
   convItem: {
     flexDirection: "row",
     alignItems: "center",
@@ -146,44 +211,27 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderBottomWidth: 1,
   },
-  avatarContainer: { position: "relative" },
-  avatar: {
-    width: 52,
-    height: 52,
-    overflow: "hidden",
-    backgroundColor: "#e0e0e0",
-  },
+  avatarWrap: { position: "relative" },
+  avatar: { width: 54, height: 54, overflow: "hidden", backgroundColor: "#e0e0e0" },
   onlineDot: {
     position: "absolute",
     bottom: 1,
     right: 1,
-    width: 12,
-    height: 12,
-    borderRadius: 6,
+    width: 13,
+    height: 13,
+    borderRadius: 7,
     backgroundColor: "#22C55E",
     borderWidth: 2,
     borderColor: "#fff",
   },
-  convContent: { flex: 1 },
-  convTop: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    marginBottom: 4,
-  },
+  convContent: { flex: 1, gap: 4 },
+  convTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   nameRow: { flexDirection: "row", alignItems: "center", gap: 5 },
   userName: { fontSize: 15, fontFamily: "Inter_600SemiBold" },
-  verifiedBadge: {
-    width: 16,
-    height: 16,
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  verifiedBadge: { width: 16, height: 16, borderRadius: 8, alignItems: "center", justifyContent: "center" },
   time: { fontSize: 12, fontFamily: "Inter_400Regular" },
   convBottom: { flexDirection: "row", alignItems: "center", gap: 8 },
   lastMessage: { flex: 1, fontSize: 14, fontFamily: "Inter_400Regular" },
-  boldMessage: { fontFamily: "Inter_500Medium" },
   unreadBadge: {
     minWidth: 20,
     height: 20,
@@ -193,12 +241,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 5,
   },
   unreadCount: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#fff" },
-  empty: {
-    alignItems: "center",
-    paddingTop: 80,
-    gap: 12,
-    paddingHorizontal: 32,
-  },
+  empty: { alignItems: "center", paddingTop: 60, gap: 12, paddingHorizontal: 32 },
   emptyTitle: { fontSize: 18, fontFamily: "Inter_600SemiBold" },
-  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center" },
+  emptyText: { fontSize: 14, fontFamily: "Inter_400Regular", textAlign: "center", lineHeight: 20 },
 });
