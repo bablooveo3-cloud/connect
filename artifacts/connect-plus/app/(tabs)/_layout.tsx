@@ -21,10 +21,6 @@ function NativeTabLayout() {
         <Icon sf={{ default: "square.grid.2x2", selected: "square.grid.2x2.fill" }} />
         <Label>Community</Label>
       </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="explore">
-        <Icon sf={{ default: "globe", selected: "globe.americas.fill" }} />
-        <Label>Explore</Label>
-      </NativeTabs.Trigger>
       <NativeTabs.Trigger name="messages">
         <Icon sf={{ default: "message", selected: "message.fill" }} />
         <Label>Messages</Label>
@@ -93,18 +89,6 @@ function ClassicTabLayout() {
               <SymbolView name="square.grid.2x2" tintColor={color} size={22} />
             ) : (
               <Feather name="grid" size={22} color={color} />
-            ),
-        }}
-      />
-      <Tabs.Screen
-        name="explore"
-        options={{
-          title: "Explore",
-          tabBarIcon: ({ color }) =>
-            isIOS ? (
-              <SymbolView name="globe" tintColor={color} size={22} />
-            ) : (
-              <Ionicons name="globe-outline" size={22} color={color} />
             ),
         }}
       />
