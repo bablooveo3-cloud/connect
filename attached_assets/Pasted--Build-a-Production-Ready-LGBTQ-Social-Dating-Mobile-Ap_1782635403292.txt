@@ -1,0 +1,613 @@
+# Build a Production-Ready LGBTQ+ Social & Dating Mobile App
+
+Build a modern, premium-quality mobile application called **Connect+** (temporary name).
+
+The app is an LGBTQ+ social networking and dating platform inspired by Grindr, but with a cleaner UI, stronger privacy controls, and community features.
+
+The UI should follow the attached reference designs exactly in terms of visual quality, spacing, premium feel, onboarding flow, and component styling.
+
+## Tech Stack
+
+### Mobile
+
+* React Native with Expo SDK latest version
+* TypeScript
+* Expo Router for navigation
+
+### Backend
+
+* Supabase
+
+### Database
+
+* PostgreSQL with PostGIS extension
+
+### Authentication
+
+* Supabase Auth
+* Email OTP
+* Google Sign-In
+* Apple Sign-In
+
+### State Management
+
+* Zustand
+
+### Styling
+
+* NativeWind (Tailwind for React Native)
+
+### Real-time
+
+* Supabase Realtime
+
+### Notifications
+
+* Firebase Cloud Messaging
+
+### Image Storage
+
+* Supabase Storage
+
+### Forms
+
+* React Hook Form + Zod validation
+
+### UI Components
+
+Build reusable design system components.
+
+---
+
+# Design Requirements
+
+Use the provided reference images as inspiration.
+
+Visual style:
+
+* Premium modern dating app
+* Minimal
+* Rounded corners
+* Glassmorphism where appropriate
+* Soft shadows
+* Purple primary color
+* Dark mode support
+* Fully responsive
+* Smooth animations using Reanimated
+
+Create:
+
+* Typography system
+* Color system
+* Spacing system
+* Icon system
+* Reusable cards
+* Buttons
+* Bottom sheets
+* Modals
+
+Support:
+
+* Light mode
+* Dark mode
+
+---
+
+# Application Architecture
+
+Create clean scalable architecture.
+
+Structure:
+
+/app
+/components
+/features
+/services
+/hooks
+/store
+/types
+/lib
+/constants
+/utils
+
+Feature-based architecture.
+
+---
+
+# Authentication Flow
+
+Screens:
+
+1. Splash Screen
+2. Onboarding Carousel
+3. Login
+4. Signup
+5. OTP Verification
+6. Forgot Password
+7. Reset Password
+8. Email Verification
+9. Human Verification
+
+Authentication methods:
+
+* Email + Password
+* Email OTP
+* Google
+* Apple
+
+Validation:
+
+* User must be 18+
+* Verify email before accessing app
+
+Persist session.
+
+Auto-login if valid session exists.
+
+---
+
+# Onboarding Flow
+
+Collect:
+
+## Step 1
+
+Profile Photo Upload
+
+Minimum:
+2 photos
+
+Maximum:
+6 photos
+
+Image crop support.
+
+---
+
+## Step 2
+
+Display Name
+
+Nickname only.
+
+---
+
+## Step 3
+
+Date of Birth
+
+Age must be >=18.
+
+---
+
+## Step 4
+
+Identity Information
+
+Fields:
+
+* Gender Identity
+* Pronouns
+
+Examples:
+
+Gay
+Bisexual
+Trans
+Queer
+Non-binary
+
+---
+
+## Step 5
+
+Relationship Goals
+
+Multiple selections:
+
+* Dating
+* Friendship
+* Chat
+* Networking
+* Casual
+
+---
+
+## Step 6
+
+Interests
+
+Multi-select chips.
+
+Examples:
+
+Travel
+Gym
+Movies
+Gaming
+Music
+Photography
+Food
+Pets
+Fashion
+
+---
+
+## Step 7
+
+About Me
+
+Max:
+500 characters
+
+---
+
+## Step 8
+
+Location Permission
+
+Request GPS permission.
+
+---
+
+# Main Navigation
+
+Bottom Tab Navigation:
+
+1. Nearby
+2. Community
+3. Messages
+4. Profile
+
+Use custom animated tab bar.
+
+---
+
+# Nearby Screen
+
+Primary screen.
+
+Features:
+
+Display users in a grid.
+
+Each card should show:
+
+* Profile photo
+* Name
+* Age
+* Distance
+* Online indicator
+* Verified badge
+
+Grid:
+
+2-column masonry grid.
+
+Sorting:
+
+Nearest first.
+
+Infinite scrolling.
+
+Pagination.
+
+Pull to refresh.
+
+Search users.
+
+Filters:
+
+* Age Range
+* Distance Radius
+* Online Only
+* Verified Only
+
+Nearby calculations must use PostGIS.
+
+User location updates every few minutes.
+
+Never expose exact coordinates.
+
+Only show approximate distance.
+
+---
+
+# Profile Screen
+
+Display:
+
+* Cover photos carousel
+* Profile gallery
+* Name
+* Age
+* Distance
+* About
+* Interests
+* Relationship goals
+
+Actions:
+
+* Like
+* Message
+* Share
+* Block
+* Report
+
+Animated image gallery.
+
+---
+
+# Private Gallery Feature
+
+Critical feature.
+
+Users have:
+
+## Public Photos
+
+Visible to everyone.
+
+## Private Gallery
+
+Hidden by default.
+
+Users can:
+
+* Request access
+* Approve request
+* Reject request
+* Revoke access
+
+Database tables:
+
+private_albums
+private_album_media
+album_access
+
+Album supports:
+
+Photos only for MVP.
+
+Maximum:
+20 photos
+
+Owner can see:
+
+Who has access.
+
+Access can be revoked anytime.
+
+---
+
+# Messaging
+
+Real-time chat.
+
+Features:
+
+* Text messages
+* Image sharing
+* Read receipts
+* Typing indicators
+* Online presence
+* Message status
+
+Chat list:
+
+Recent conversations.
+
+Realtime updates.
+
+Store messages securely.
+
+Allow:
+
+Delete own message.
+
+Block messaging if user blocked.
+
+---
+
+# Community Feed
+
+Instagram-style feed.
+
+Users can:
+
+Create posts.
+
+Post types:
+
+* Image post
+* Text post
+
+Users can:
+
+* Like
+* Comment
+* Delete own post
+* Report post
+
+Feed supports:
+
+Infinite scroll.
+
+Trending sorting.
+
+Newest sorting.
+
+---
+
+# Notifications
+
+In-app notifications.
+
+Types:
+
+* New message
+* New like
+* Gallery access request
+* Gallery access approved
+* New comment
+* New follower
+
+Push notifications enabled.
+
+---
+
+# Safety Features
+
+Implement from day one.
+
+Features:
+
+Block User
+
+Report User
+
+Report categories:
+
+Spam
+Fake Profile
+Harassment
+Underage
+Inappropriate Content
+
+Mute notifications.
+
+Hide online status.
+
+Hide distance.
+
+---
+
+# Settings
+
+Sections:
+
+Account
+
+Privacy
+
+Notifications
+
+Blocked Users
+
+App Appearance
+
+Help & Support
+
+Logout
+
+Delete Account
+
+---
+
+# Premium Placeholder
+
+Create premium screen UI only.
+
+Do not implement payments yet.
+
+Premium features list:
+
+Unlimited filters
+
+Incognito mode
+
+Profile boost
+
+See profile visitors
+
+Unlimited gallery requests
+
+Travel mode
+
+---
+
+# Database Schema
+
+Create all Supabase migrations.
+
+Tables:
+
+users
+profiles
+photos
+interests
+user_interests
+relationship_goals
+likes
+blocks
+reports
+conversations
+conversation_members
+messages
+private_albums
+private_album_media
+album_access_requests
+album_access
+posts
+post_likes
+comments
+notifications
+
+Enable Row Level Security on all tables.
+
+Create policies ensuring users only access authorized data.
+
+---
+
+# Admin Requirements
+
+Create admin moderation capability in backend.
+
+Admins can:
+
+Review reports.
+
+Suspend users.
+
+Ban users.
+
+Delete content.
+
+---
+
+# Performance Requirements
+
+Use:
+
+Image lazy loading
+
+Caching
+
+Pagination
+
+Optimistic updates
+
+Realtime subscriptions
+
+Virtualized lists
+
+---
+
+# Deliverables
+
+Generate:
+
+1. Complete folder structure.
+2. All screens.
+3. Reusable components.
+4. Supabase schema.
+5. RLS policies.
+6. Navigation.
+7. Hooks.
+8. API services.
+9. Zustand stores.
+10. Mock data.
+11. TypeScript types.
+12. Setup instructions.
+
+The final code should be production-ready, scalable, fully typed, and follow industry best practices.

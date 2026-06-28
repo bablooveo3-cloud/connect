@@ -1,0 +1,26 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "XbWZR3nzKLrZwSD2zev7Z"
+uri = "file://artifacts/connect-plus/assets/images/icon.png"
+type = "image"
+title = "connect-plus-app-icon"
+
+[[generated]]
+id = "3fd0nd_NB6EHkhlvdAMRy"
+uri = "file://artifacts/connect-plus/assets/images/placeholder_profile_1.png"
+type = "image"
+title = "profile-placeholder-1"
+
+[[generated]]
+id = "EzVMuHDmuGg5D7SmUfyzN"
+uri = "file://artifacts/connect-plus/assets/images/placeholder_profile_2.png"
+type = "image"
+title = "profile-placeholder-2"
+
+[[generated]]
+id = "pucG2NnO-WGqSHdDWkZKs"
+uri = "file://artifacts/connect-plus/assets/images/placeholder_profile_3.png"
+type = "image"
+title = "profile-placeholder-3"

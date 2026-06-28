@@ -1,0 +1,2013 @@
+# LGBTQ+ Dating App - Complete Build Plan for Replit
+
+**Project**: SafeConnect (or your chosen name)  
+**Platform**: Replit  
+**Timeline**: 8-12 weeks for MVP  
+**Tech Stack**: Node.js + Express + React + PostgreSQL
+
+---
+
+## Table of Contents
+1. [Project Overview](#project-overview)
+2. [Architecture](#architecture)
+3. [Phase-by-Phase Implementation](#phase-by-phase-implementation)
+4. [Database Schema](#database-schema)
+5. [API Design](#api-design)
+6. [Frontend Components](#frontend-components)
+7. [Implementation Checklist](#implementation-checklist)
+
+---
+
+## Project Overview
+
+### MVP Scope (12 Weeks)
+
+**Core Features:**
+- User authentication (email/OTP/Google)
+- Profile creation and editing
+- Photo upload (6-10 photos)
+- Nearby users discovery (distance-based)
+- One-to-one messaging
+- Basic verification system
+- Search and filters
+- Privacy controls
+- Safety features
+
+### Business Model (MVP)
+- Freemium with basic features
+- Premium at ₹499/month
+- Optional: Boost and Super Likes
+
+---
+
+## Architecture
+
+### Tech Stack Summary
+
+```
+Frontend:
+├── React 18
+├── React Router
+├── Axios for API calls
+├── TailwindCSS for styling
+├── Socket.io-client for real-time chat
+├── Mapbox for location display (or Google Maps)
+└── Redux for state management
+
+Backend:
+├── Node.js + Express
+├── Socket.io for real-time features
+├── JWT authentication
+├── Multer for file uploads
+├── PostgreSQL
+├── Sequelize/TypeORM for ORM
+└── Nodemailer for email
+
+Infrastructure (Replit):
+├── Replit PostgreSQL database
+├── Replit secrets for env variables
+├── Replit's built-in hosting
+└── Cloudinary for image storage (free tier)
+```
+
+### High-Level Architecture Diagram
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                      Frontend (React)                        │
+│  ├─ Auth Pages (Login/Signup)                               │
+│  ├─ Profile Pages                                           │
+│  ├─ Discovery Feed                                          │
+│  ├─ Chat Interface                                          │
+│  └─ Settings                                                │
+└──────────────────────┬──────────────────────────────────────┘
+                       │ HTTP + WebSocket
+┌──────────────────────▼──────────────────────────────────────┐
+│                   Backend (Node.js)                          │
+│  ├─ Auth Service (JWT)                                      │
+│  ├─ User Service                                            │
+│  ├─ Discovery Service (Geo queries)                         │
+│  ├─ Chat Service (Socket.io)                               │
+│  ├─ Media Service (Cloudinary)                             │
+│  ├─ Verification Service                                    │
+│  └─ Safety Service                                          │
+└──────────────────────┬──────────────────────────────────────┘
+                       │ SQL
+┌──────────────────────▼──────────────────────────────────────┐
+│              PostgreSQL Database (Replit)                    │
+│  ├─ Users table                                             │
+│  ├─ Profiles table                                          │
+│  ├─ Photos table                                            │
+│  ├─ Chats table                                             │
+│  ├─ Messages table                                          │
+│  ├─ Matches table                                           │
+│  └─ Reports/Safety table                                    │
+└─────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Phase-by-Phase Implementation
+
+### Phase 1: Project Setup & Authentication (Weeks 1-2)
+
+#### Step 1.1: Replit Project Setup
+
+```bash
+# In Replit, create a new Node.js project
+# Then run:
+
+npm init -y
+npm install express cors dotenv bcryptjs jsonwebtoken
+npm install sequelize pg pg-hstore
+npm install multer cloudinary
+npm install socket.io
+npm install nodemailer
+npm install axios
+```
+
+#### Step 1.2: Project Structure
+
+```
+project-root/
+├── server.js
+├── .env
+├── .replit
+├── config/
+│   ├── database.js
+│   └── cloudinary.js
+├── middleware/
+│   ├── auth.js
+│   └── errorHandler.js
+├── models/
+│   ├── User.js
+│   ├── Profile.js
+│   ├── Photo.js
+│   ├── Message.js
+│   └── Match.js
+├── routes/
+│   ├── auth.js
+│   ├── profile.js
+│   ├── discovery.js
+│   ├── chat.js
+│   └── upload.js
+├── controllers/
+│   ├── authController.js
+│   ├── profileController.js
+│   ├── discoveryController.js
+│   └── chatController.js
+├── services/
+│   ├── emailService.js
+│   ├── geolocationService.js
+│   └── verificationService.js
+├── public/
+│   └── index.html
+└── client/
+    ├── src/
+    │   ├── components/
+    │   ├── pages/
+    │   ├── services/
+    │   └── App.js
+    └── package.json
+```
+
+#### Step 1.3: Environment Setup (.env)
+
+```env
+# Database
+DATABASE_URL=your_replit_postgres_url
+DB_USER=your_db_user
+DB_PASSWORD=your_db_password
+DB_NAME=your_db_name
+
+# JWT
+JWT_SECRET=your_super_secret_key_here
+JWT_EXPIRE=7d
+
+# Cloudinary
+CLOUDINARY_NAME=your_cloudinary_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+
+# Email
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=your_email@gmail.com
+SMTP_PASS=your_app_password
+
+# Google OAuth (optional)
+GOOGLE_CLIENT_ID=your_google_client_id
+GOOGLE_CLIENT_SECRET=your_google_client_secret
+
+# App
+NODE_ENV=development
+PORT=3000
+FRONTEND_URL=http://localhost:3000
+```
+
+#### Step 1.4: Authentication Implementation
+
+**Backend: Basic Express Setup**
+
+```javascript
+// server.js
+const express = require('express');
+const cors = require('cors');
+const dotenv = require('dotenv');
+const sequelize = require('./config/database');
+const authRoutes = require('./routes/auth');
+
+dotenv.config();
+
+const app = express();
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Routes
+app.use('/api/auth', authRoutes);
+
+// Sync database
+sequelize.sync({ alter: true });
+
+app.listen(process.env.PORT, () => {
+  console.log(`Server running on port ${process.env.PORT}`);
+});
+```
+
+**Authentication Routes**
+
+```javascript
+// routes/auth.js
+const express = require('express');
+const authController = require('../controllers/authController');
+const auth = require('../middleware/auth');
+
+const router = express.Router();
+
+router.post('/signup', authController.signup);
+router.post('/login', authController.login);
+router.post('/verify-otp', authController.verifyOTP);
+router.post('/refresh-token', authController.refreshToken);
+router.post('/logout', auth, authController.logout);
+router.get('/me', auth, authController.getCurrentUser);
+
+module.exports = router;
+```
+
+**Auth Controller**
+
+```javascript
+// controllers/authController.js
+const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
+const User = require('../models/User');
+const emailService = require('../services/emailService');
+
+exports.signup = async (req, res) => {
+  try {
+    const { email, password, phone } = req.body;
+
+    // Check if user exists
+    const existingUser = await User.findOne({ where: { email } });
+    if (existingUser) {
+      return res.status(400).json({ error: 'Email already registered' });
+    }
+
+    // Hash password
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    // Create user
+    const user = await User.create({
+      email,
+      password: hashedPassword,
+      phone,
+      isVerified: false
+    });
+
+    // Send verification email
+    const otp = Math.floor(100000 + Math.random() * 900000);
+    await emailService.sendOTP(email, otp);
+
+    res.status(201).json({
+      message: 'Signup successful. OTP sent to email.',
+      userId: user.id
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.login = async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await User.findOne({ where: { email } });
+    if (!user) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password);
+    if (!isPasswordValid) {
+      return res.status(401).json({ error: 'Invalid credentials' });
+    }
+
+    const token = jwt.sign(
+      { id: user.id, email: user.email },
+      process.env.JWT_SECRET,
+      { expiresIn: process.env.JWT_EXPIRE }
+    );
+
+    res.json({
+      message: 'Login successful',
+      token,
+      user: {
+        id: user.id,
+        email: user.email,
+        phone: user.phone
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getCurrentUser = async (req, res) => {
+  try {
+    const user = await User.findByPk(req.userId);
+    res.json(user);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+```
+
+---
+
+### Phase 2: Database & Models (Weeks 2-3)
+
+#### Step 2.1: Database Schema
+
+```javascript
+// models/User.js
+const { DataTypes } = require('sequelize');
+const sequelize = require('../config/database');
+
+const User = sequelize.define('User', {
+  id: {
+    type: DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey: true
+  },
+  email: {
+    type: DataTypes.STRING,
+    unique: true,
+    allowNull: false
+  },
+  password: {
+    type: DataTypes.STRING,
+    allowNull: false
+  },
+  phone: DataTypes.STRING,
+  isVerified: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  latitude: DataTypes.FLOAT,
+  longitude: DataTypes.FLOAT,
+  lastActive: DataTypes.DATE,
+  isOnline: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  isPremium: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  premiumExpiresAt: DataTypes.DATE,
+  createdAt: DataTypes.DATE,
+  updatedAt: DataTypes.DATE
+}, {
+  timestamps: true
+});
+
+module.exports = User;
+```
+
+```javascript
+// models/Profile.js
+const { DataTypes } = require('sequelize');
+const sequelize = require('../config/database');
+const User = require('./User');
+
+const Profile = sequelize.define('Profile', {
+  id: {
+    type: DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey: true
+  },
+  userId: {
+    type: DataTypes.UUID,
+    references: { model: User, key: 'id' }
+  },
+  bio: DataTypes.TEXT,
+  age: DataTypes.INTEGER,
+  height: DataTypes.STRING,
+  gender: DataTypes.STRING,
+  pronouns: DataTypes.STRING,
+  relationshipGoals: DataTypes.STRING, // dating, hookup, friends, etc
+  interests: DataTypes.JSON, // ['travel', 'fitness', etc]
+  ethnicity: DataTypes.STRING,
+  body: DataTypes.STRING,
+  smoking: DataTypes.BOOLEAN,
+  drinking: DataTypes.BOOLEAN,
+  lookingFor: DataTypes.JSON,
+  hideLocation: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  hideDistance: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  showVerifiedOnly: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  isVerified: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  verificationMethod: DataTypes.STRING, // selfie, id, video
+  verificationDate: DataTypes.DATE
+});
+
+Profile.belongsTo(User, { foreignKey: 'userId' });
+User.hasOne(Profile, { foreignKey: 'userId' });
+
+module.exports = Profile;
+```
+
+```javascript
+// models/Photo.js
+const { DataTypes } = require('sequelize');
+const sequelize = require('../config/database');
+const User = require('./User');
+
+const Photo = sequelize.define('Photo', {
+  id: {
+    type: DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey: true
+  },
+  userId: {
+    type: DataTypes.UUID,
+    references: { model: User, key: 'id' }
+  },
+  photoUrl: DataTypes.STRING,
+  cloudinaryId: DataTypes.STRING,
+  order: DataTypes.INTEGER,
+  isProfilePic: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  uploadedAt: DataTypes.DATE
+});
+
+Photo.belongsTo(User, { foreignKey: 'userId' });
+User.hasMany(Photo, { foreignKey: 'userId' });
+
+module.exports = Photo;
+```
+
+```javascript
+// models/Message.js
+const { DataTypes } = require('sequelize');
+const sequelize = require('../config/database');
+const User = require('./User');
+
+const Message = sequelize.define('Message', {
+  id: {
+    type: DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey: true
+  },
+  senderId: {
+    type: DataTypes.UUID,
+    references: { model: User, key: 'id' }
+  },
+  recipientId: {
+    type: DataTypes.UUID,
+    references: { model: User, key: 'id' }
+  },
+  content: DataTypes.TEXT,
+  messageType: DataTypes.STRING, // text, image, voice
+  isRead: {
+    type: DataTypes.BOOLEAN,
+    defaultValue: false
+  },
+  readAt: DataTypes.DATE,
+  createdAt: DataTypes.DATE
+});
+
+Message.belongsTo(User, { foreignKey: 'senderId', as: 'sender' });
+Message.belongsTo(User, { foreignKey: 'recipientId', as: 'recipient' });
+
+module.exports = Message;
+```
+
+```javascript
+// models/Match.js
+const { DataTypes } = require('sequelize');
+const sequelize = require('../config/database');
+const User = require('./User');
+
+const Match = sequelize.define('Match', {
+  id: {
+    type: DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey: true
+  },
+  userId1: {
+    type: DataTypes.UUID,
+    references: { model: User, key: 'id' }
+  },
+  userId2: {
+    type: DataTypes.UUID,
+    references: { model: User, key: 'id' }
+  },
+  status: DataTypes.STRING, // liked, matched, blocked
+  matchedAt: DataTypes.DATE
+});
+
+module.exports = Match;
+```
+
+```javascript
+// models/Report.js
+const { DataTypes } = require('sequelize');
+const sequelize = require('../config/database');
+const User = require('./User');
+
+const Report = sequelize.define('Report', {
+  id: {
+    type: DataTypes.UUID,
+    defaultValue: DataTypes.UUIDV4,
+    primaryKey: true
+  },
+  reporterId: {
+    type: DataTypes.UUID,
+    references: { model: User, key: 'id' }
+  },
+  reportedUserId: {
+    type: DataTypes.UUID,
+    references: { model: User, key: 'id' }
+  },
+  reason: DataTypes.STRING, // fake profile, harassment, etc
+  description: DataTypes.TEXT,
+  status: {
+    type: DataTypes.STRING,
+    defaultValue: 'pending' // pending, reviewed, resolved
+  },
+  createdAt: DataTypes.DATE
+});
+
+module.exports = Report;
+```
+
+---
+
+### Phase 3: Profile Management (Weeks 3-4)
+
+#### Step 3.1: Photo Upload Service
+
+```javascript
+// services/uploadService.js
+const cloudinary = require('cloudinary').v2;
+const Photo = require('../models/Photo');
+
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET
+});
+
+exports.uploadPhoto = async (userId, file, order) => {
+  try {
+    // Upload to Cloudinary
+    const result = await cloudinary.uploader.upload(file.path, {
+      folder: `users/${userId}`,
+      resource_type: 'auto'
+    });
+
+    // Save to database
+    const photo = await Photo.create({
+      userId,
+      photoUrl: result.secure_url,
+      cloudinaryId: result.public_id,
+      order
+    });
+
+    return photo;
+  } catch (error) {
+    throw new Error(`Photo upload failed: ${error.message}`);
+  }
+};
+
+exports.deletePhoto = async (photoId) => {
+  try {
+    const photo = await Photo.findByPk(photoId);
+    
+    // Delete from Cloudinary
+    await cloudinary.uploader.destroy(photo.cloudinaryId);
+    
+    // Delete from database
+    await photo.destroy();
+    
+    return { message: 'Photo deleted' };
+  } catch (error) {
+    throw new Error(`Photo deletion failed: ${error.message}`);
+  }
+};
+```
+
+#### Step 3.2: Profile Controller
+
+```javascript
+// controllers/profileController.js
+const Profile = require('../models/Profile');
+const User = require('../models/User');
+const Photo = require('../models/Photo');
+
+exports.createProfile = async (req, res) => {
+  try {
+    const { bio, age, height, gender, pronouns, relationshipGoals, interests } = req.body;
+    const userId = req.userId;
+
+    const profile = await Profile.create({
+      userId,
+      bio,
+      age,
+      height,
+      gender,
+      pronouns,
+      relationshipGoals,
+      interests
+    });
+
+    res.status(201).json(profile);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.updateProfile = async (req, res) => {
+  try {
+    const userId = req.userId;
+    const updates = req.body;
+
+    const profile = await Profile.findOne({ where: { userId } });
+    if (!profile) {
+      return res.status(404).json({ error: 'Profile not found' });
+    }
+
+    await profile.update(updates);
+    res.json(profile);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getProfile = async (req, res) => {
+  try {
+    const { userId } = req.params;
+
+    const profile = await Profile.findOne({
+      where: { userId },
+      include: [
+        {
+          model: Photo,
+          attributes: ['id', 'photoUrl', 'order', 'isProfilePic']
+        }
+      ]
+    });
+
+    if (!profile) {
+      return res.status(404).json({ error: 'Profile not found' });
+    }
+
+    res.json(profile);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.updateLocation = async (req, res) => {
+  try {
+    const { latitude, longitude } = req.body;
+    const userId = req.userId;
+
+    await User.update(
+      { latitude, longitude, lastActive: new Date() },
+      { where: { id: userId } }
+    );
+
+    res.json({ message: 'Location updated' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+```
+
+#### Step 3.3: Profile Routes
+
+```javascript
+// routes/profile.js
+const express = require('express');
+const multer = require('multer');
+const auth = require('../middleware/auth');
+const profileController = require('../controllers/profileController');
+const uploadService = require('../services/uploadService');
+
+const router = express.Router();
+const upload = multer({ dest: 'uploads/' });
+
+router.post('/', auth, profileController.createProfile);
+router.put('/', auth, profileController.updateProfile);
+router.get('/:userId', auth, profileController.getProfile);
+router.put('/location', auth, profileController.updateLocation);
+
+router.post('/photo/upload', auth, upload.single('photo'), async (req, res) => {
+  try {
+    const photo = await uploadService.uploadPhoto(
+      req.userId,
+      req.file,
+      req.body.order
+    );
+    res.status(201).json(photo);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.delete('/photo/:photoId', auth, async (req, res) => {
+  try {
+    await uploadService.deletePhoto(req.params.photoId);
+    res.json({ message: 'Photo deleted' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+module.exports = router;
+```
+
+---
+
+### Phase 4: Discovery & Matching (Weeks 4-5)
+
+#### Step 4.1: Geolocation Service
+
+```javascript
+// services/geolocationService.js
+const { Op } = require('sequelize');
+const User = require('../models/User');
+const Profile = require('../models/Profile');
+const Match = require('../models/Match');
+
+const EARTH_RADIUS_KM = 6371;
+
+// Haversine formula to calculate distance
+exports.calculateDistance = (lat1, lon1, lat2, lon2) => {
+  const dLat = (lat2 - lat1) * (Math.PI / 180);
+  const dLon = (lon2 - lon1) * (Math.PI / 180);
+  
+  const a = 
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * (Math.PI / 180)) * Math.cos(lat2 * (Math.PI / 180)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const distance = EARTH_RADIUS_KM * c;
+  
+  return distance;
+};
+
+exports.getNearbyUsers = async (userId, options = {}) => {
+  try {
+    const {
+      maxDistance = 50, // km
+      ageMin = 18,
+      ageMax = 100,
+      limit = 20,
+      offset = 0
+    } = options;
+
+    // Get current user's location and preferences
+    const currentUser = await User.findByPk(userId);
+    const currentProfile = await Profile.findOne({ where: { userId } });
+
+    if (!currentUser.latitude || !currentUser.longitude) {
+      throw new Error('User location not set');
+    }
+
+    // Get all potential matches
+    let users = await User.findAll({
+      where: {
+        id: { [Op.ne]: userId },
+        isVerified: true
+      },
+      include: [
+        {
+          model: Profile,
+          where: {
+            age: { [Op.between]: [ageMin, ageMax] }
+          },
+          attributes: ['bio', 'age', 'height', 'gender', 'pronouns', 'interests', 'isVerified']
+        },
+        {
+          model: Photo,
+          attributes: ['photoUrl', 'order', 'isProfilePic'],
+          limit: 6
+        }
+      ],
+      limit: limit + 10,
+      offset
+    });
+
+    // Filter by distance and remove already matched
+    const filteredUsers = [];
+    
+    for (const user of users) {
+      const distance = exports.calculateDistance(
+        currentUser.latitude,
+        currentUser.longitude,
+        user.latitude,
+        user.longitude
+      );
+
+      if (distance <= maxDistance) {
+        // Check if already matched or blocked
+        const existingMatch = await Match.findOne({
+          where: {
+            [Op.or]: [
+              { userId1: userId, userId2: user.id },
+              { userId1: user.id, userId2: userId }
+            ]
+          }
+        });
+
+        if (!existingMatch) {
+          filteredUsers.push({
+            ...user.toJSON(),
+            distance: Math.round(distance * 10) / 10
+          });
+        }
+      }
+    }
+
+    return filteredUsers.slice(0, limit);
+  } catch (error) {
+    throw new Error(`Failed to get nearby users: ${error.message}`);
+  }
+};
+```
+
+#### Step 4.2: Discovery Controller
+
+```javascript
+// controllers/discoveryController.js
+const geolocationService = require('../services/geolocationService');
+const Match = require('../models/Match');
+const User = require('../models/User');
+
+exports.getNearbyUsers = async (req, res) => {
+  try {
+    const userId = req.userId;
+    const { maxDistance, ageMin, ageMax, page = 1, limit = 20 } = req.query;
+
+    const offset = (page - 1) * limit;
+
+    const users = await geolocationService.getNearbyUsers(userId, {
+      maxDistance: maxDistance ? parseInt(maxDistance) : 50,
+      ageMin: ageMin ? parseInt(ageMin) : 18,
+      ageMax: ageMax ? parseInt(ageMax) : 100,
+      limit: parseInt(limit),
+      offset
+    });
+
+    res.json({
+      data: users,
+      page,
+      limit,
+      total: users.length
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.likeUser = async (req, res) => {
+  try {
+    const userId = req.userId;
+    const { likedUserId } = req.body;
+
+    // Create match record
+    const match = await Match.create({
+      userId1: userId,
+      userId2: likedUserId,
+      status: 'liked'
+    });
+
+    // Check if mutual like (match)
+    const reverseMatch = await Match.findOne({
+      where: {
+        userId1: likedUserId,
+        userId2: userId,
+        status: 'liked'
+      }
+    });
+
+    if (reverseMatch) {
+      // Mutual match!
+      await match.update({ status: 'matched' });
+      await reverseMatch.update({ status: 'matched' });
+
+      return res.json({
+        message: 'Match! Start chatting',
+        matched: true,
+        matchId: match.id
+      });
+    }
+
+    res.json({
+      message: 'Like sent',
+      matched: false
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.passUser = async (req, res) => {
+  try {
+    const userId = req.userId;
+    const { passedUserId } = req.body;
+
+    await Match.create({
+      userId1: userId,
+      userId2: passedUserId,
+      status: 'passed'
+    });
+
+    res.json({ message: 'User passed' });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+
+exports.getMatches = async (req, res) => {
+  try {
+    const userId = req.userId;
+
+    const matches = await Match.findAll({
+      where: {
+        [Op.or]: [
+          { userId1: userId, status: 'matched' },
+          { userId2: userId, status: 'matched' }
+        ]
+      },
+      include: [
+        { model: User, as: 'User1', attributes: ['id', 'email'] },
+        { model: User, as: 'User2', attributes: ['id', 'email'] }
+      ]
+    });
+
+    res.json(matches);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+};
+```
+
+#### Step 4.3: Discovery Routes
+
+```javascript
+// routes/discovery.js
+const express = require('express');
+const auth = require('../middleware/auth');
+const discoveryController = require('../controllers/discoveryController');
+
+const router = express.Router();
+
+router.get('/nearby', auth, discoveryController.getNearbyUsers);
+router.post('/like', auth, discoveryController.likeUser);
+router.post('/pass', auth, discoveryController.passUser);
+router.get('/matches', auth, discoveryController.getMatches);
+
+module.exports = router;
+```
+
+---
+
+### Phase 5: Real-Time Chat (Weeks 5-6)
+
+#### Step 5.1: Chat Service with Socket.io
+
+```javascript
+// services/chatService.js
+const Message = require('../models/Message');
+const User = require('../models/User');
+const { Op } = require('sequelize');
+
+exports.saveMessage = async (senderId, recipientId, content, messageType = 'text') => {
+  try {
+    const message = await Message.create({
+      senderId,
+      recipientId,
+      content,
+      messageType,
+      createdAt: new Date()
+    });
+
+    return message;
+  } catch (error) {
+    throw new Error(`Failed to save message: ${error.message}`);
+  }
+};
+
+exports.getConversation = async (userId, otherId, limit = 50, offset = 0) => {
+  try {
+    const messages = await Message.findAll({
+      where: {
+        [Op.or]: [
+          { senderId: userId, recipientId: otherId },
+          { senderId: otherId, recipientId: userId }
+        ]
+      },
+      order: [['createdAt', 'DESC']],
+      limit,
+      offset,
+      include: [
+        { model: User, as: 'sender', attributes: ['id', 'email'] },
+        { model: User, as: 'recipient', attributes: ['id', 'email'] }
+      ]
+    });
+
+    return messages.reverse();
+  } catch (error) {
+    throw new Error(`Failed to fetch conversation: ${error.message}`);
+  }
+};
+
+exports.markAsRead = async (messageIds) => {
+  try {
+    await Message.update(
+      { isRead: true, readAt: new Date() },
+      { where: { id: messageIds } }
+    );
+  } catch (error) {
+    throw new Error(`Failed to mark messages as read: ${error.message}`);
+  }
+};
+
+exports.getUserConversations = async (userId) => {
+  try {
+    const conversations = await Message.findAll({
+      where: {
+        [Op.or]: [
+          { senderId: userId },
+          { recipientId: userId }
+        ]
+      },
+      order: [['createdAt', 'DESC']],
+      group: ['senderId', 'recipientId'],
+      raw: true,
+      subQuery: false
+    });
+
+    // Get unique conversations
+    const uniqueConversations = new Map();
+    
+    for (const msg of conversations) {
+      const otherId = msg.senderId === userId ? msg.recipientId : msg.senderId;
+      if (!uniqueConversations.has(otherId)) {
+        uniqueConversations.set(otherId, msg);
+      }
+    }
+
+    return Array.from(uniqueConversations.values());
+  } catch (error) {
+    throw new Error(`Failed to fetch conversations: ${error.message}`);
+  }
+};
+```
+
+#### Step 5.2: Socket.io Integration
+
+```javascript
+// server.js (Updated with Socket.io)
+const express = require('express');
+const http = require('http');
+const socketIo = require('socket.io');
+const cors = require('cors');
+const dotenv = require('dotenv');
+const sequelize = require('./config/database');
+const authRoutes = require('./routes/auth');
+const profileRoutes = require('./routes/profile');
+const discoveryRoutes = require('./routes/discovery');
+const chatService = require('./services/chatService');
+const jwt = require('jsonwebtoken');
+
+dotenv.config();
+
+const app = express();
+const server = http.createServer(app);
+const io = socketIo(server, {
+  cors: { origin: process.env.FRONTEND_URL }
+});
+
+// Middleware
+app.use(cors());
+app.use(express.json());
+
+// Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/profile', profileRoutes);
+app.use('/api/discovery', discoveryRoutes);
+
+// Socket.io Authentication Middleware
+io.use((socket, next) => {
+  const token = socket.handshake.auth.token;
+  
+  if (!token) {
+    return next(new Error('Authentication failed'));
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    socket.userId = decoded.id;
+    next();
+  } catch (error) {
+    next(new Error('Authentication failed'));
+  }
+});
+
+// Socket.io Events
+io.on('connection', (socket) => {
+  console.log(`User ${socket.userId} connected`);
+
+  // User joins their personal room
+  socket.join(`user-${socket.userId}`);
+
+  // Join chat room
+  socket.on('join-chat', (otherId) => {
+    const roomId = [socket.userId, otherId].sort().join('-');
+    socket.join(roomId);
+    console.log(`User ${socket.userId} joined chat room ${roomId}`);
+  });
+
+  // Send message
+  socket.on('send-message', async (data) => {
+    const { recipientId, content, messageType = 'text' } = data;
+    const roomId = [socket.userId, recipientId].sort().join('-');
+
+    try {
+      // Save to database
+      const message = await chatService.saveMessage(
+        socket.userId,
+        recipientId,
+        content,
+        messageType
+      );
+
+      // Emit to both users
+      io.to(roomId).emit('new-message', {
+        id: message.id,
+        senderId: socket.userId,
+        recipientId,
+        content,
+        messageType,
+        createdAt: message.createdAt,
+        isRead: false
+      });
+    } catch (error) {
+      socket.emit('message-error', error.message);
+    }
+  });
+
+  // Typing indicator
+  socket.on('typing', (data) => {
+    const { recipientId } = data;
+    const roomId = [socket.userId, recipientId].sort().join('-');
+    
+    socket.to(roomId).emit('user-typing', {
+      userId: socket.userId
+    });
+  });
+
+  // Mark messages as read
+  socket.on('mark-read', async (data) => {
+    const { messageIds, otherId } = data;
+    
+    try {
+      await chatService.markAsRead(messageIds);
+      const roomId = [socket.userId, otherId].sort().join('-');
+      
+      io.to(roomId).emit('messages-read', {
+        messageIds,
+        readBy: socket.userId
+      });
+    } catch (error) {
+      socket.emit('error', error.message);
+    }
+  });
+
+  // User comes online
+  socket.on('user-online', async () => {
+    io.emit('user-status-changed', {
+      userId: socket.userId,
+      isOnline: true
+    });
+  });
+
+  // User goes offline
+  socket.on('disconnect', () => {
+    console.log(`User ${socket.userId} disconnected`);
+    io.emit('user-status-changed', {
+      userId: socket.userId,
+      isOnline: false
+    });
+  });
+});
+
+// Sync database
+sequelize.sync({ alter: true });
+
+server.listen(process.env.PORT, () => {
+  console.log(`Server running on port ${process.env.PORT}`);
+});
+
+module.exports = server;
+```
+
+#### Step 5.3: Chat Routes
+
+```javascript
+// routes/chat.js
+const express = require('express');
+const auth = require('../middleware/auth');
+const chatService = require('../services/chatService');
+
+const router = express.Router();
+
+router.get('/conversations', auth, async (req, res) => {
+  try {
+    const conversations = await chatService.getUserConversations(req.userId);
+    res.json(conversations);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.get('/conversation/:otherId', auth, async (req, res) => {
+  try {
+    const { otherId } = req.params;
+    const { page = 1, limit = 50 } = req.query;
+
+    const offset = (page - 1) * limit;
+    const messages = await chatService.getConversation(
+      req.userId,
+      otherId,
+      limit,
+      offset
+    );
+
+    res.json({
+      data: messages,
+      page,
+      limit
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+module.exports = router;
+```
+
+---
+
+### Phase 6: Frontend Development (Weeks 6-8)
+
+#### Step 6.1: React Project Setup
+
+```bash
+# In client directory
+npx create-react-app .
+npm install react-router-dom axios socket.io-client
+npm install -D tailwindcss postcss autoprefixer
+npx tailwindcss init -p
+```
+
+#### Step 6.2: Project Structure
+
+```
+client/src/
+├── components/
+│   ├── Auth/
+│   │   ├── Login.jsx
+│   │   ├── Signup.jsx
+│   │   └── OTPVerification.jsx
+│   ├── Profile/
+│   │   ├── ProfileView.jsx
+│   │   ├── ProfileEdit.jsx
+│   │   └── PhotoUpload.jsx
+│   ├── Discovery/
+│   │   ├── DiscoveryFeed.jsx
+│   │   ├── UserCard.jsx
+│   │   └── Filters.jsx
+│   ├── Chat/
+│   │   ├── ChatList.jsx
+│   │   ├── ChatWindow.jsx
+│   │   └── MessageInput.jsx
+│   ├── Navigation/
+│   │   └── BottomNav.jsx
+│   └── Common/
+│       ├── Loading.jsx
+│       └── Error.jsx
+├── pages/
+│   ├── Home.jsx
+│   ├── ProfilePage.jsx
+│   ├── DiscoveryPage.jsx
+│   ├── ChatPage.jsx
+│   ├── MatchesPage.jsx
+│   └── SettingsPage.jsx
+├── services/
+│   ├── api.js
+│   ├── auth.js
+│   └── socket.js
+├── context/
+│   ├── AuthContext.jsx
+│   └── ChatContext.jsx
+├── hooks/
+│   ├── useAuth.js
+│   └── useLocation.js
+├── App.jsx
+└── index.css
+```
+
+#### Step 6.3: Key Frontend Components
+
+```javascript
+// client/src/services/api.js
+import axios from 'axios';
+
+const API_URL = process.env.REACT_APP_API_URL || 'http://localhost:3000/api';
+
+const api = axios.create({
+  baseURL: API_URL,
+  headers: {
+    'Content-Type': 'application/json'
+  }
+});
+
+// Add token to requests
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+export const authAPI = {
+  signup: (data) => api.post('/auth/signup', data),
+  login: (data) => api.post('/auth/login', data),
+  verifyOTP: (data) => api.post('/auth/verify-otp', data),
+  getCurrentUser: () => api.get('/auth/me')
+};
+
+export const profileAPI = {
+  getProfile: (userId) => api.get(`/profile/${userId}`),
+  updateProfile: (data) => api.put('/profile', data),
+  uploadPhoto: (formData) => api.post('/profile/photo/upload', formData),
+  deletePhoto: (photoId) => api.delete(`/profile/photo/${photoId}`),
+  updateLocation: (data) => api.put('/profile/location', data)
+};
+
+export const discoveryAPI = {
+  getNearbyUsers: (params) => api.get('/discovery/nearby', { params }),
+  likeUser: (data) => api.post('/discovery/like', data),
+  passUser: (data) => api.post('/discovery/pass', data),
+  getMatches: () => api.get('/discovery/matches')
+};
+
+export const chatAPI = {
+  getConversations: () => api.get('/chat/conversations'),
+  getConversation: (otherId, params) => 
+    api.get(`/chat/conversation/${otherId}`, { params })
+};
+
+export default api;
+```
+
+```javascript
+// client/src/context/AuthContext.jsx
+import React, { createContext, useState, useEffect } from 'react';
+import { authAPI } from '../services/api';
+
+export const AuthContext = createContext();
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [token, setToken] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const savedToken = localStorage.getItem('token');
+    if (savedToken) {
+      setToken(savedToken);
+      fetchUser(savedToken);
+    } else {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchUser = async (token) => {
+    try {
+      const response = await authAPI.getCurrentUser();
+      setUser(response.data);
+    } catch (error) {
+      localStorage.removeItem('token');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const login = async (email, password) => {
+    const response = await authAPI.login({ email, password });
+    const { token, user } = response.data;
+    
+    localStorage.setItem('token', token);
+    setToken(token);
+    setUser(user);
+    
+    return user;
+  };
+
+  const signup = async (email, password, phone) => {
+    const response = await authAPI.signup({ email, password, phone });
+    return response.data;
+  };
+
+  const logout = () => {
+    localStorage.removeItem('token');
+    setToken(null);
+    setUser(null);
+  };
+
+  return (
+    <AuthContext.Provider value={{ user, token, loading, login, signup, logout }}>
+      {children}
+    </AuthContext.Provider>
+  );
+};
+```
+
+```jsx
+// client/src/pages/DiscoveryPage.jsx
+import React, { useState, useEffect } from 'react';
+import { discoveryAPI } from '../services/api';
+import UserCard from '../components/Discovery/UserCard';
+import Filters from '../components/Discovery/Filters';
+import useLocation from '../hooks/useLocation';
+
+const DiscoveryPage = () => {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [filters, setFilters] = useState({
+    maxDistance: 50,
+    ageMin: 18,
+    ageMax: 100,
+    page: 1
+  });
+
+  const location = useLocation();
+
+  useEffect(() => {
+    if (location) {
+      fetchNearbyUsers();
+    }
+  }, [filters, location]);
+
+  const fetchNearbyUsers = async () => {
+    setLoading(true);
+    try {
+      const response = await discoveryAPI.getNearbyUsers(filters);
+      setUsers(response.data.data);
+    } catch (error) {
+      console.error('Failed to fetch users', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLike = async (likedUserId) => {
+    try {
+      const response = await discoveryAPI.likeUser({ likedUserId });
+      
+      // Remove from feed
+      setUsers(users.filter(u => u.id !== likedUserId));
+      
+      if (response.data.matched) {
+        // Show match notification
+        alert('It\'s a match!');
+      }
+    } catch (error) {
+      console.error('Failed to like user', error);
+    }
+  };
+
+  const handlePass = async (passedUserId) => {
+    try {
+      await discoveryAPI.passUser({ passedUserId });
+      setUsers(users.filter(u => u.id !== passedUserId));
+    } catch (error) {
+      console.error('Failed to pass user', error);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-gradient-to-b from-purple-50 to-white">
+      <Filters filters={filters} setFilters={setFilters} />
+      
+      <div className="flex justify-center p-4">
+        {loading ? (
+          <div className="text-center py-12">Loading...</div>
+        ) : users.length > 0 ? (
+          <UserCard
+            user={users[0]}
+            onLike={handleLike}
+            onPass={handlePass}
+          />
+        ) : (
+          <div className="text-center py-12">
+            No users found. Try adjusting filters.
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default DiscoveryPage;
+```
+
+```jsx
+// client/src/pages/ChatPage.jsx
+import React, { useState, useEffect } from 'react';
+import { chatAPI } from '../services/api';
+import ChatList from '../components/Chat/ChatList';
+import ChatWindow from '../components/Chat/ChatWindow';
+import { io } from 'socket.io-client';
+
+const ChatPage = () => {
+  const [conversations, setConversations] = useState([]);
+  const [selectedChat, setSelectedChat] = useState(null);
+  const [socket, setSocket] = useState(null);
+
+  useEffect(() => {
+    fetchConversations();
+    
+    // Initialize socket
+    const token = localStorage.getItem('token');
+    const newSocket = io(process.env.REACT_APP_API_URL || 'http://localhost:3000', {
+      auth: { token }
+    });
+    
+    newSocket.on('new-message', (message) => {
+      // Update UI with new message
+      console.log('New message:', message);
+    });
+    
+    setSocket(newSocket);
+    
+    return () => newSocket.disconnect();
+  }, []);
+
+  const fetchConversations = async () => {
+    try {
+      const response = await chatAPI.getConversations();
+      setConversations(response.data);
+    } catch (error) {
+      console.error('Failed to fetch conversations', error);
+    }
+  };
+
+  return (
+    <div className="flex h-screen">
+      <ChatList 
+        conversations={conversations}
+        selectedChat={selectedChat}
+        onSelectChat={setSelectedChat}
+      />
+      
+      {selectedChat ? (
+        <ChatWindow 
+          otherId={selectedChat}
+          socket={socket}
+        />
+      ) : (
+        <div className="flex-1 flex items-center justify-center text-gray-400">
+          Select a conversation to start messaging
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default ChatPage;
+```
+
+---
+
+### Phase 7: Safety & Verification (Weeks 8-9)
+
+#### Step 7.1: Verification Service
+
+```javascript
+// services/verificationService.js
+const Profile = require('../models/Profile');
+const Report = require('../models/Report');
+
+exports.requestVerification = async (userId, method, imageUrl) => {
+  try {
+    const profile = await Profile.findOne({ where: { userId } });
+    
+    if (!profile) {
+      throw new Error('Profile not found');
+    }
+
+    // Update verification status (pending)
+    await profile.update({
+      verificationMethod: method,
+      isVerified: false // Set to false until manual review
+    });
+
+    // In production, send to a verification service
+    // For MVP, set auto-verified
+    await profile.update({
+      isVerified: true,
+      verificationDate: new Date()
+    });
+
+    return {
+      message: 'Verification successful',
+      verified: true
+    };
+  } catch (error) {
+    throw new Error(`Verification failed: ${error.message}`);
+  }
+};
+
+exports.reportUser = async (reporterId, reportedUserId, reason, description) => {
+  try {
+    const report = await Report.create({
+      reporterId,
+      reportedUserId,
+      reason,
+      description,
+      status: 'pending'
+    });
+
+    // Auto-action for severe violations
+    if (reason === 'child_exploitation' || reason === 'violence') {
+      await Report.update(
+        { status: 'resolved' },
+        { where: { id: report.id } }
+      );
+      
+      // Ban user (add banned flag to User model)
+      const User = require('../models/User');
+      await User.update(
+        { isBanned: true },
+        { where: { id: reportedUserId } }
+      );
+    }
+
+    return report;
+  } catch (error) {
+    throw new Error(`Report creation failed: ${error.message}`);
+  }
+};
+```
+
+#### Step 7.2: Safety Routes
+
+```javascript
+// routes/safety.js
+const express = require('express');
+const auth = require('../middleware/auth');
+const verificationService = require('../services/verificationService');
+
+const router = express.Router();
+
+router.post('/verify', auth, async (req, res) => {
+  try {
+    const { method, imageUrl } = req.body;
+    const result = await verificationService.requestVerification(
+      req.userId,
+      method,
+      imageUrl
+    );
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+router.post('/report', auth, async (req, res) => {
+  try {
+    const { reportedUserId, reason, description } = req.body;
+    const report = await verificationService.reportUser(
+      req.userId,
+      reportedUserId,
+      reason,
+      description
+    );
+    res.status(201).json(report);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+module.exports = router;
+```
+
+---
+
+### Phase 8: Testing & Deployment (Weeks 9-12)
+
+#### Step 8.1: Testing Checklist
+
+**Authentication Tests**
+- ✓ Signup with email
+- ✓ Login with credentials
+- ✓ OTP verification
+- ✓ Logout
+- ✓ Token refresh
+
+**Profile Tests**
+- ✓ Create profile
+- ✓ Update profile
+- ✓ Upload photos
+- ✓ Update location
+
+**Discovery Tests**
+- ✓ Get nearby users
+- ✓ Like user
+- ✓ Pass user
+- ✓ Get matches
+
+**Chat Tests**
+- ✓ Send message
+- ✓ Receive message (real-time)
+- ✓ Mark as read
+- ✓ Typing indicator
+
+**Safety Tests**
+- ✓ Report user
+- ✓ Block user
+- ✓ Verify profile
+
+#### Step 8.2: Deployment on Replit
+
+1. **Connect GitHub repo** (optional but recommended)
+2. **Set up environment variables** in Replit Secrets
+3. **Configure PostgreSQL** database
+4. **Set up Cloudinary** API keys
+5. **Deploy** - Replit will automatically run `npm start`
+
+#### Step 8.3: .replit Configuration
+
+```toml
+# .replit
+run = "npm run dev"
+
+[env]
+NODE_ENV = "production"
+```
+
+#### Step 8.4: package.json Scripts
+
+```json
+{
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js",
+    "test": "jest",
+    "seed": "node scripts/seed.js"
+  }
+}
+```
+
+---
+
+## Database Schema
+
+### Users Table
+```sql
+CREATE TABLE users (
+  id UUID PRIMARY KEY,
+  email VARCHAR UNIQUE NOT NULL,
+  password VARCHAR NOT NULL,
+  phone VARCHAR,
+  isVerified BOOLEAN DEFAULT false,
+  latitude FLOAT,
+  longitude FLOAT,
+  lastActive TIMESTAMP,
+  isOnline BOOLEAN DEFAULT false,
+  isPremium BOOLEAN DEFAULT false,
+  premiumExpiresAt TIMESTAMP,
+  isBanned BOOLEAN DEFAULT false,
+  createdAt TIMESTAMP,
+  updatedAt TIMESTAMP
+);
+```
+
+### Profiles Table
+```sql
+CREATE TABLE profiles (
+  id UUID PRIMARY KEY,
+  userId UUID REFERENCES users(id),
+  bio TEXT,
+  age INTEGER,
+  height VARCHAR,
+  gender VARCHAR,
+  pronouns VARCHAR,
+  relationshipGoals VARCHAR,
+  interests JSONB,
+  ethnicity VARCHAR,
+  hideLocation BOOLEAN DEFAULT false,
+  hideDistance BOOLEAN DEFAULT false,
+  isVerified BOOLEAN DEFAULT false,
+  verificationMethod VARCHAR,
+  verificationDate TIMESTAMP
+);
+```
+
+### Messages Table
+```sql
+CREATE TABLE messages (
+  id UUID PRIMARY KEY,
+  senderId UUID REFERENCES users(id),
+  recipientId UUID REFERENCES users(id),
+  content TEXT NOT NULL,
+  messageType VARCHAR DEFAULT 'text',
+  isRead BOOLEAN DEFAULT false,
+  readAt TIMESTAMP,
+  createdAt TIMESTAMP
+);
+```
+
+### Matches Table
+```sql
+CREATE TABLE matches (
+  id UUID PRIMARY KEY,
+  userId1 UUID REFERENCES users(id),
+  userId2 UUID REFERENCES users(id),
+  status VARCHAR, -- liked, matched, blocked
+  matchedAt TIMESTAMP
+);
+```
+
+---
+
+## API Endpoints Summary
+
+### Authentication
+- `POST /api/auth/signup` - Register new user
+- `POST /api/auth/login` - Login user
+- `POST /api/auth/verify-otp` - Verify OTP
+- `POST /api/auth/logout` - Logout user
+- `GET /api/auth/me` - Get current user
+
+### Profile
+- `POST /api/profile` - Create profile
+- `PUT /api/profile` - Update profile
+- `GET /api/profile/:userId` - Get user profile
+- `PUT /api/profile/location` - Update location
+- `POST /api/profile/photo/upload` - Upload photo
+- `DELETE /api/profile/photo/:photoId` - Delete photo
+
+### Discovery
+- `GET /api/discovery/nearby` - Get nearby users
+- `POST /api/discovery/like` - Like user
+- `POST /api/discovery/pass` - Pass user
+- `GET /api/discovery/matches` - Get matches
+
+### Chat
+- `GET /api/chat/conversations` - Get all conversations
+- `GET /api/chat/conversation/:otherId` - Get conversation messages
+
+### Safety
+- `POST /api/safety/verify` - Request verification
+- `POST /api/safety/report` - Report user
+
+---
+
+## Implementation Checklist
+
+### Week 1-2: Auth & Setup
+- [ ] Replit project setup
+- [ ] Database configuration
+- [ ] Authentication system
+- [ ] User model & routes
+
+### Week 2-3: Database & Models
+- [ ] All models created
+- [ ] Relations defined
+- [ ] Migration scripts
+
+### Week 3-4: Profile Management
+- [ ] Profile CRUD
+- [ ] Photo upload (Cloudinary)
+- [ ] Profile routes & controllers
+
+### Week 4-5: Discovery
+- [ ] Geolocation service
+- [ ] Nearby users algorithm
+- [ ] Like/Pass functionality
+- [ ] Match logic
+
+### Week 5-6: Chat
+- [ ] Socket.io setup
+- [ ] Message saving
+- [ ] Real-time messaging
+- [ ] Read receipts
+
+### Week 6-8: Frontend
+- [ ] Auth pages
+- [ ] Profile pages
+- [ ] Discovery feed
+- [ ] Chat interface
+- [ ] Navigation
+
+### Week 8-9: Safety
+- [ ] Verification system
+- [ ] Reporting system
+- [ ] Content moderation
+
+### Week 9-12: Testing & Launch
+- [ ] Unit tests
+- [ ] Integration tests
+- [ ] Performance testing
+- [ ] Deploy to Replit
+- [ ] Monitor & iterate
+
+---
+
+## Growth Features (Post-MVP)
+
+1. **Communities** - Join interest-based groups
+2. **Events** - Discover local LGBTQ+ events
+3. **Video Verification** - 15-second intro videos
+4. **Premium Features** - Unlimited likes, boosts, incognito
+5. **Health Resources** - HIV testing reminders, wellness tips
+6. **Travel Mode** - Meet people before visiting
+7. **Super Likes** - Premium feature
+8. **Advanced Analytics** - User engagement tracking
+
+---
+
+## Key Success Metrics
+
+- **User Acquisition**: 1000+ signups in first month
+- **Retention**: 40%+ 7-day retention rate
+- **Engagement**: 60%+ daily active users
+- **Safety**: <0.1% report rate
+- **Premium Conversion**: 5-10% premium subscription rate
+
+---
+
+## Notes & Tips
+
+1. **Start Small**: Focus on MVP in one city first
+2. **Community First**: Build trust through verification & safety
+3. **User Feedback**: Weekly surveys & iteration
+4. **Marketing**: Partner with LGBTQ+ organizations
+5. **Compliance**: Follow GDPR, local laws, app store policies
+6. **Data Security**: Encrypt sensitive data, use HTTPS
+7. **Moderation**: Invest in safety team from day 1
+
+---
+
+## Resources
+
+- **Replit Docs**: https://docs.replit.com/
+- **Socket.io**: https://socket.io/docs/
+- **Sequelize**: https://sequelize.org/docs/v6/
+- **React**: https://react.dev/
+- **Cloudinary**: https://cloudinary.com/documentation
