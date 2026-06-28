@@ -1,8 +1,21 @@
+export type Tribe =
+  | "Bear" | "Clean-Cut" | "Daddy" | "Discreet" | "Geek" | "Jock"
+  | "Leather" | "Otter" | "Poz" | "Rugged" | "Twink" | "Versatile";
+
+export type BodyType = "Slim" | "Average" | "Athletic" | "Muscular" | "Large" | "Stocky";
+export type Position = "Top" | "Bottom" | "Versatile" | "Side" | "Oral Only" | "No Answer";
+export type Ethnicity =
+  | "Asian" | "Black" | "Latino" | "Middle Eastern" | "Mixed"
+  | "Native American" | "South Asian" | "White" | "Other";
+export type RelationshipStatus = "Single" | "Dating" | "Open Relationship" | "Partnered" | "Married" | "Complicated";
+export type HivStatus = "Negative" | "Negative, On PrEP" | "Positive" | "Positive, Undetectable" | "Prefer not to say";
+
 export interface MockUser {
   id: string;
   name: string;
   age: number;
   photoKey: string;
+  photos: string[];
   gender: string;
   pronouns: string;
   bio: string;
@@ -12,6 +25,17 @@ export interface MockUser {
   isOnline: boolean;
   isVerified: boolean;
   lastActive: string;
+  height?: string;
+  weight?: string;
+  bodyType?: BodyType;
+  ethnicity?: Ethnicity;
+  position?: Position;
+  hivStatus?: HivStatus;
+  relationship?: RelationshipStatus;
+  tribes?: Tribe[];
+  profileViews?: number;
+  isFavorited?: boolean;
+  isBoosted?: boolean;
 }
 
 export interface MockMessage {
@@ -20,6 +44,8 @@ export interface MockMessage {
   content: string;
   timestamp: string;
   isRead: boolean;
+  type?: "text" | "photo" | "tap";
+  reactions?: string[];
 }
 
 export interface MockConversation {
@@ -29,6 +55,7 @@ export interface MockConversation {
   lastMessageTime: string;
   unread: number;
   messages: MockMessage[];
+  isFavorited?: boolean;
 }
 
 export interface MockPost {
@@ -48,6 +75,7 @@ export const MOCK_USERS: MockUser[] = [
     name: "Jordan",
     age: 24,
     photoKey: "placeholder_1",
+    photos: ["placeholder_1", "placeholder_2", "placeholder_3"],
     gender: "Non-binary",
     pronouns: "they/them",
     bio: "Coffee shop philosopher. Dog parent. Making art whenever I can.",
@@ -57,12 +85,23 @@ export const MOCK_USERS: MockUser[] = [
     isOnline: true,
     isVerified: true,
     lastActive: "now",
+    height: "5'9\"",
+    weight: "155 lbs",
+    bodyType: "Slim",
+    ethnicity: "Mixed",
+    position: "Versatile",
+    hivStatus: "Negative, On PrEP",
+    relationship: "Single",
+    tribes: ["Geek", "Clean-Cut"],
+    profileViews: 342,
+    isBoosted: false,
   },
   {
     id: "2",
     name: "Sam",
     age: 28,
     photoKey: "placeholder_2",
+    photos: ["placeholder_2", "placeholder_1"],
     gender: "Trans Woman",
     pronouns: "she/her",
     bio: "Software engineer by day, DJ by night. NYC transplant finding my footing.",
@@ -72,12 +111,21 @@ export const MOCK_USERS: MockUser[] = [
     isOnline: true,
     isVerified: true,
     lastActive: "now",
+    height: "5'7\"",
+    bodyType: "Athletic",
+    ethnicity: "Asian",
+    position: "Bottom",
+    hivStatus: "Negative, On PrEP",
+    relationship: "Single",
+    tribes: ["Clean-Cut", "Geek"],
+    profileViews: 518,
   },
   {
     id: "3",
     name: "River",
     age: 22,
     photoKey: "placeholder_3",
+    photos: ["placeholder_3", "placeholder_2", "placeholder_1"],
     gender: "Genderfluid",
     pronouns: "any",
     bio: "Visual artist and activist. I believe in radical kindness.",
@@ -87,12 +135,21 @@ export const MOCK_USERS: MockUser[] = [
     isOnline: false,
     isVerified: false,
     lastActive: "30m ago",
+    height: "5'6\"",
+    bodyType: "Slim",
+    ethnicity: "Latino",
+    position: "No Answer",
+    hivStatus: "Prefer not to say",
+    relationship: "Single",
+    tribes: ["Twink"],
+    profileViews: 189,
   },
   {
     id: "4",
     name: "Casey",
     age: 31,
     photoKey: "placeholder_1",
+    photos: ["placeholder_1", "placeholder_3"],
     gender: "Gay Man",
     pronouns: "he/him",
     bio: "Chef and food blogger. Brunch is a religion and I'm the high priest.",
@@ -102,12 +159,23 @@ export const MOCK_USERS: MockUser[] = [
     isOnline: true,
     isVerified: true,
     lastActive: "now",
+    height: "6'1\"",
+    weight: "185 lbs",
+    bodyType: "Athletic",
+    ethnicity: "White",
+    position: "Top",
+    hivStatus: "Negative",
+    relationship: "Single",
+    tribes: ["Jock", "Daddy"],
+    profileViews: 721,
+    isBoosted: true,
   },
   {
     id: "5",
     name: "Morgan",
     age: 26,
     photoKey: "placeholder_2",
+    photos: ["placeholder_2", "placeholder_1", "placeholder_3"],
     gender: "Bisexual",
     pronouns: "she/they",
     bio: "Writer, reader, overthinker. Probably listening to Mitski right now.",
@@ -117,12 +185,21 @@ export const MOCK_USERS: MockUser[] = [
     isOnline: false,
     isVerified: true,
     lastActive: "1h ago",
+    height: "5'5\"",
+    bodyType: "Average",
+    ethnicity: "Black",
+    position: "Versatile",
+    hivStatus: "Negative, On PrEP",
+    relationship: "Open Relationship",
+    tribes: ["Clean-Cut"],
+    profileViews: 256,
   },
   {
     id: "6",
     name: "Quinn",
     age: 29,
     photoKey: "placeholder_3",
+    photos: ["placeholder_3"],
     gender: "Queer",
     pronouns: "he/him",
     bio: "Yoga instructor and meditation teacher. Here for genuine connections.",
@@ -132,12 +209,21 @@ export const MOCK_USERS: MockUser[] = [
     isOnline: true,
     isVerified: false,
     lastActive: "now",
+    height: "5'11\"",
+    bodyType: "Athletic",
+    ethnicity: "South Asian",
+    position: "Bottom",
+    hivStatus: "Negative",
+    relationship: "Single",
+    tribes: ["Otter", "Clean-Cut"],
+    profileViews: 412,
   },
   {
     id: "7",
     name: "Avery",
     age: 25,
     photoKey: "placeholder_1",
+    photos: ["placeholder_1", "placeholder_2"],
     gender: "Lesbian",
     pronouns: "she/her",
     bio: "Veterinarian student. Animal lover. Weekend hiker.",
@@ -147,12 +233,21 @@ export const MOCK_USERS: MockUser[] = [
     isOnline: false,
     isVerified: true,
     lastActive: "2h ago",
+    height: "5'4\"",
+    bodyType: "Average",
+    ethnicity: "Mixed",
+    position: "No Answer",
+    hivStatus: "Negative",
+    relationship: "Single",
+    tribes: ["Jock"],
+    profileViews: 134,
   },
   {
     id: "8",
     name: "Blake",
     age: 33,
     photoKey: "placeholder_2",
+    photos: ["placeholder_2", "placeholder_3", "placeholder_1"],
     gender: "Trans Man",
     pronouns: "he/him",
     bio: "Architect. Minimalist. Obsessed with good design and better coffee.",
@@ -162,8 +257,119 @@ export const MOCK_USERS: MockUser[] = [
     isOnline: true,
     isVerified: true,
     lastActive: "now",
+    height: "5'10\"",
+    weight: "170 lbs",
+    bodyType: "Muscular",
+    ethnicity: "White",
+    position: "Top",
+    hivStatus: "Positive, Undetectable",
+    relationship: "Dating",
+    tribes: ["Bear", "Rugged"],
+    profileViews: 893,
+  },
+  {
+    id: "9",
+    name: "Alex",
+    age: 27,
+    photoKey: "placeholder_3",
+    photos: ["placeholder_3", "placeholder_1"],
+    gender: "Gay Man",
+    pronouns: "he/him",
+    bio: "Nurse by day, karaoke enthusiast by night. Love road trips and good tacos.",
+    interests: ["Health", "Music", "Travel", "Food", "Dancing"],
+    goals: ["Dating", "Casual", "Chat"],
+    distance: 0.5,
+    isOnline: true,
+    isVerified: true,
+    lastActive: "now",
+    height: "5'8\"",
+    bodyType: "Athletic",
+    ethnicity: "Latino",
+    position: "Versatile",
+    hivStatus: "Negative, On PrEP",
+    relationship: "Single",
+    tribes: ["Clean-Cut", "Jock"],
+    profileViews: 601,
+    isBoosted: false,
+  },
+  {
+    id: "10",
+    name: "Drew",
+    age: 35,
+    photoKey: "placeholder_1",
+    photos: ["placeholder_1", "placeholder_2"],
+    gender: "Gay Man",
+    pronouns: "he/him",
+    bio: "Architect dad energy without the kids. Big on brunch, bigger on cocktails.",
+    interests: ["Design", "Food", "Wine", "Movies", "Cycling"],
+    goals: ["Dating"],
+    distance: 1.9,
+    isOnline: false,
+    isVerified: true,
+    lastActive: "45m ago",
+    height: "6'0\"",
+    weight: "190 lbs",
+    bodyType: "Stocky",
+    ethnicity: "White",
+    position: "Top",
+    hivStatus: "Negative",
+    relationship: "Single",
+    tribes: ["Bear", "Daddy"],
+    profileViews: 445,
+  },
+  {
+    id: "11",
+    name: "Jamie",
+    age: 23,
+    photoKey: "placeholder_2",
+    photos: ["placeholder_2"],
+    gender: "Non-binary",
+    pronouns: "they/them",
+    bio: "Barista & musician. I write songs about feelings I don't know how to say.",
+    interests: ["Music", "Coffee", "Art", "Poetry", "Gaming"],
+    goals: ["Friendship", "Dating"],
+    distance: 3.1,
+    isOnline: true,
+    isVerified: false,
+    lastActive: "now",
+    height: "5'7\"",
+    bodyType: "Slim",
+    ethnicity: "Asian",
+    position: "No Answer",
+    hivStatus: "Prefer not to say",
+    relationship: "Complicated",
+    tribes: ["Twink", "Geek"],
+    profileViews: 88,
+  },
+  {
+    id: "12",
+    name: "Reese",
+    age: 30,
+    photoKey: "placeholder_3",
+    photos: ["placeholder_3", "placeholder_1", "placeholder_2"],
+    gender: "Gay Man",
+    pronouns: "he/him",
+    bio: "Personal trainer. Into fitness, hiking, and anyone who can keep up.",
+    interests: ["Fitness", "Hiking", "Nutrition", "Travel", "Outdoor"],
+    goals: ["Dating", "Casual"],
+    distance: 7.4,
+    isOnline: true,
+    isVerified: true,
+    lastActive: "now",
+    height: "6'2\"",
+    weight: "200 lbs",
+    bodyType: "Muscular",
+    ethnicity: "Black",
+    position: "Top",
+    hivStatus: "Negative, On PrEP",
+    relationship: "Single",
+    tribes: ["Jock", "Rugged"],
+    profileViews: 1024,
+    isBoosted: false,
   },
 ];
+
+export const MOCK_WHO_VIEWED: MockUser[] = [MOCK_USERS[3], MOCK_USERS[7], MOCK_USERS[1], MOCK_USERS[5]];
 
 export const MOCK_CONVERSATIONS: MockConversation[] = [
   {
@@ -172,9 +378,10 @@ export const MOCK_CONVERSATIONS: MockConversation[] = [
     lastMessage: "Would love to go on a photo walk sometime!",
     lastMessageTime: "2m ago",
     unread: 2,
+    isFavorited: true,
     messages: [
-      { id: "m1", senderId: "1", content: "Hey! I noticed you like photography too", timestamp: "5m ago", isRead: true },
-      { id: "m2", senderId: "1", content: "Would love to go on a photo walk sometime!", timestamp: "2m ago", isRead: false },
+      { id: "m1", senderId: "1", content: "Hey! I noticed you like photography too", timestamp: "5m ago", isRead: true, type: "text" },
+      { id: "m2", senderId: "1", content: "Would love to go on a photo walk sometime!", timestamp: "2m ago", isRead: false, type: "text" },
     ],
   },
   {
@@ -183,9 +390,10 @@ export const MOCK_CONVERSATIONS: MockConversation[] = [
     lastMessage: "That sounds so fun, I'm in!",
     lastMessageTime: "1h ago",
     unread: 0,
+    isFavorited: false,
     messages: [
-      { id: "m3", senderId: "me", content: "Do you want to grab coffee this weekend?", timestamp: "2h ago", isRead: true },
-      { id: "m4", senderId: "2", content: "That sounds so fun, I'm in!", timestamp: "1h ago", isRead: true },
+      { id: "m3", senderId: "me", content: "Do you want to grab coffee this weekend?", timestamp: "2h ago", isRead: true, type: "text" },
+      { id: "m4", senderId: "2", content: "That sounds so fun, I'm in!", timestamp: "1h ago", isRead: true, type: "text", reactions: ["❤️"] },
     ],
   },
   {
@@ -194,8 +402,9 @@ export const MOCK_CONVERSATIONS: MockConversation[] = [
     lastMessage: "I just made the most incredible pasta",
     lastMessageTime: "3h ago",
     unread: 1,
+    isFavorited: true,
     messages: [
-      { id: "m5", senderId: "4", content: "I just made the most incredible pasta", timestamp: "3h ago", isRead: false },
+      { id: "m5", senderId: "4", content: "I just made the most incredible pasta", timestamp: "3h ago", isRead: false, type: "text" },
     ],
   },
   {
@@ -204,9 +413,21 @@ export const MOCK_CONVERSATIONS: MockConversation[] = [
     lastMessage: "What are you reading lately?",
     lastMessageTime: "Yesterday",
     unread: 0,
+    isFavorited: false,
     messages: [
-      { id: "m6", senderId: "me", content: "You recommended that book last week and I finished it!", timestamp: "Yesterday", isRead: true },
-      { id: "m7", senderId: "5", content: "What are you reading lately?", timestamp: "Yesterday", isRead: true },
+      { id: "m6", senderId: "me", content: "You recommended that book last week and I finished it!", timestamp: "Yesterday", isRead: true, type: "text" },
+      { id: "m7", senderId: "5", content: "What are you reading lately?", timestamp: "Yesterday", isRead: true, type: "text" },
+    ],
+  },
+  {
+    id: "conv-5",
+    user: MOCK_USERS[8],
+    lastMessage: "👋 Tapped you",
+    lastMessageTime: "10m ago",
+    unread: 1,
+    isFavorited: false,
+    messages: [
+      { id: "m8", senderId: "9", content: "👋 Tapped you", timestamp: "10m ago", isRead: false, type: "tap" },
     ],
   },
 ];

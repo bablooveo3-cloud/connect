@@ -7,6 +7,7 @@ import {
   Pressable,
   Platform,
   Alert,
+  Dimensions,
 } from "react-native";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
@@ -17,12 +18,16 @@ import { useColors } from "@/hooks/useColors";
 import { MOCK_USERS, MOCK_CONVERSATIONS, getPhotoSource } from "@/data/mockData";
 import * as Haptics from "expo-haptics";
 
+const { width } = Dimensions.get("window");
+
 export default function ProfileScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
   const insets = useSafeAreaInsets();
   const [liked, setLiked] = useState(false);
+  const [favorited, setFavorited] = useState(false);
   const [blocked, setBlocked] = useState(false);
+  const [photoIndex, setPhotoIndex] = useState(0);
 
   const user = MOCK_USERS.find((u) => u.id === id);
   const existingConv = MOCK_CONVERSATIONS.find((c) => c.user.id === id);
@@ -44,13 +49,15 @@ export default function ProfileScreen() {
     );
   }
 
+  const photos = user.photos ?? [user.photoKey];
+
   function handleLike() {
     const wasLiked = liked;
     setLiked(!wasLiked);
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     if (!wasLiked) {
       Alert.alert(
-        `You liked ${user!.name}!`,
+        `❤️ You liked ${user!.name}!`,
         user!.isOnline ? `${user!.name} is online — send them a message!` : "We'll let them know.",
         [
           { text: "Send Message", onPress: handleMessage },
@@ -58,6 +65,12 @@ export default function ProfileScreen() {
         ]
       );
     }
+  }
+
+  function handleFavorite() {
+    setFavorited(!favorited);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    if (!favorited) Alert.alert("⭐ Saved", `${user!.name} added to favorites.`);
   }
 
   function handleMessage() {
@@ -74,10 +87,7 @@ export default function ProfileScreen() {
         {
           text: "Block",
           style: "destructive",
-          onPress: () => {
-            setBlocked(true);
-            router.back();
-          },
+          onPress: () => { setBlocked(true); router.back(); },
         },
       ]
     );
@@ -92,27 +102,78 @@ export default function ProfileScreen() {
     ]);
   }
 
+  function AttributeRow({ icon, label, value }: { icon: string; label: string; value: string }) {
+    return (
+      <View style={styles.attrRow}>
+        <Ionicons name={icon as any} size={15} color={colors.mutedForeground} />
+        <Text style={[styles.attrLabel, { color: colors.mutedForeground }]}>{label}</Text>
+        <Text style={[styles.attrValue, { color: colors.foreground }]}>{value}</Text>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: botPad + 90 }}>
-        {/* Hero */}
+        {/* Photo gallery */}
         <View style={styles.heroWrap}>
-          <Image source={getPhotoSource(user.photoKey)} style={StyleSheet.absoluteFill} contentFit="cover" />
+          <Image source={getPhotoSource(photos[photoIndex])} style={StyleSheet.absoluteFill} contentFit="cover" />
           <LinearGradient
-            colors={["rgba(0,0,0,0.4)", "transparent", "rgba(0,0,0,0.7)"]}
+            colors={["rgba(0,0,0,0.45)", "transparent", "rgba(0,0,0,0.75)"]}
             style={StyleSheet.absoluteFill}
           />
 
+          {/* Top bar */}
           <View style={[styles.topBar, { paddingTop: topPad + 12 }]}>
             <Pressable style={[styles.navBtn, { backgroundColor: "rgba(0,0,0,0.4)" }]} onPress={() => router.back()}>
               <Ionicons name="arrow-back" size={22} color="#fff" />
             </Pressable>
-            <Pressable style={[styles.navBtn, { backgroundColor: "rgba(0,0,0,0.4)" }]} onPress={handleReport}>
-              <Ionicons name="flag-outline" size={20} color="#fff" />
-            </Pressable>
+            <View style={styles.topRight}>
+              <Pressable
+                style={[styles.navBtn, { backgroundColor: favorited ? "#F59E0B" : "rgba(0,0,0,0.4)" }]}
+                onPress={handleFavorite}
+              >
+                <Ionicons name={favorited ? "star" : "star-outline"} size={20} color="#fff" />
+              </Pressable>
+              <Pressable style={[styles.navBtn, { backgroundColor: "rgba(0,0,0,0.4)" }]} onPress={handleReport}>
+                <Ionicons name="flag-outline" size={20} color="#fff" />
+              </Pressable>
+            </View>
           </View>
 
+          {/* Photo dots */}
+          {photos.length > 1 && (
+            <View style={styles.photoDots}>
+              {photos.map((_, i) => (
+                <Pressable key={i} onPress={() => setPhotoIndex(i)}>
+                  <View style={[styles.dot, i === photoIndex ? styles.dotActive : { backgroundColor: "rgba(255,255,255,0.45)" }]} />
+                </Pressable>
+              ))}
+            </View>
+          )}
+
+          {/* Left/right tap zones */}
+          {photos.length > 1 && (
+            <>
+              <Pressable
+                style={styles.photoTapLeft}
+                onPress={() => setPhotoIndex((p) => Math.max(0, p - 1))}
+              />
+              <Pressable
+                style={styles.photoTapRight}
+                onPress={() => setPhotoIndex((p) => Math.min(photos.length - 1, p + 1))}
+              />
+            </>
+          )}
+
+          {/* Hero bottom */}
           <View style={styles.heroBottom}>
+            {user.isBoosted && (
+              <View style={styles.boostPill}>
+                <Ionicons name="flash" size={12} color="#F59E0B" />
+                <Text style={styles.boostPillText}>Boosted</Text>
+              </View>
+            )}
             <View style={styles.heroNameRow}>
               <Text style={styles.heroName}>{user.name}, {user.age}</Text>
               {user.isVerified && (
@@ -132,21 +193,35 @@ export default function ProfileScreen() {
                 <Text style={styles.lastActive}>Active {user.lastActive}</Text>
               )}
               <View style={styles.metaChip}>
-                <Ionicons name="location-outline" size={13} color="rgba(255,255,255,0.85)" />
-                <Text style={styles.metaChipText}>{user.distance} km away</Text>
+                <Ionicons name="location-outline" size={12} color="rgba(255,255,255,0.85)" />
+                <Text style={styles.metaChipText}>
+                  {user.distance < 1 ? `${Math.round(user.distance * 1000)}m away` : `${user.distance}km away`}
+                </Text>
               </View>
-              <View style={styles.metaChip}>
-                <Ionicons name="person-outline" size={13} color="rgba(255,255,255,0.85)" />
-                <Text style={styles.metaChipText}>{user.pronouns}</Text>
-              </View>
+              {user.height && (
+                <View style={styles.metaChip}>
+                  <Text style={styles.metaChipText}>{user.height}</Text>
+                </View>
+              )}
             </View>
+
+            {/* Photo count pill */}
+            {photos.length > 1 && (
+              <View style={styles.photoPill}>
+                <Ionicons name="images-outline" size={12} color="rgba(255,255,255,0.85)" />
+                <Text style={styles.photoPillText}>{photoIndex + 1}/{photos.length}</Text>
+              </View>
+            )}
           </View>
         </View>
 
-        {/* Identity */}
+        {/* Identity + goals bar */}
         <View style={[styles.identityBar, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={[styles.identityPill, { backgroundColor: colors.primary + "18" }]}>
             <Text style={[styles.identityText, { color: colors.primary }]}>{user.gender}</Text>
+          </View>
+          <View style={[styles.identityPill, { backgroundColor: colors.muted }]}>
+            <Text style={[styles.identityText, { color: colors.foreground }]}>{user.pronouns}</Text>
           </View>
           {user.goals.slice(0, 2).map((g) => (
             <View key={g} style={[styles.identityPill, { backgroundColor: colors.accent + "15" }]}>
@@ -164,6 +239,32 @@ export default function ProfileScreen() {
             </View>
           ) : null}
 
+          {/* Attributes */}
+          <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Details</Text>
+            {user.height && <AttributeRow icon="resize-outline" label="Height" value={user.height} />}
+            {user.weight && <AttributeRow icon="barbell-outline" label="Weight" value={user.weight} />}
+            {user.bodyType && <AttributeRow icon="body-outline" label="Body Type" value={user.bodyType} />}
+            {user.ethnicity && <AttributeRow icon="people-outline" label="Ethnicity" value={user.ethnicity} />}
+            {user.position && <AttributeRow icon="swap-horizontal-outline" label="Position" value={user.position} />}
+            {user.relationship && <AttributeRow icon="heart-circle-outline" label="Relationship" value={user.relationship} />}
+            {user.hivStatus && <AttributeRow icon="medkit-outline" label="HIV Status" value={user.hivStatus} />}
+          </View>
+
+          {/* Tribes */}
+          {user.tribes && user.tribes.length > 0 && (
+            <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Tribes</Text>
+              <View style={styles.chipRow}>
+                {user.tribes.map((tribe) => (
+                  <View key={tribe} style={[styles.chip, { backgroundColor: "#7C3AED15", borderColor: "#7C3AED30" }]}>
+                    <Text style={[styles.chipText, { color: "#7C3AED" }]}>{tribe}</Text>
+                  </View>
+                ))}
+              </View>
+            </View>
+          )}
+
           {/* Interests */}
           <View style={[styles.section, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>Interests</Text>
@@ -176,6 +277,28 @@ export default function ProfileScreen() {
             </View>
           </View>
 
+          {/* Profile views (premium stat) */}
+          {user.profileViews !== undefined && (
+            <View style={[styles.statsRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={styles.stat}>
+                <Text style={[styles.statNum, { color: colors.primary }]}>{user.profileViews.toLocaleString()}</Text>
+                <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Profile Views</Text>
+              </View>
+              <View style={[styles.statDiv, { backgroundColor: colors.border }]} />
+              <View style={styles.stat}>
+                <Text style={[styles.statNum, { color: colors.primary }]}>{user.photos.length}</Text>
+                <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Photos</Text>
+              </View>
+              <View style={[styles.statDiv, { backgroundColor: colors.border }]} />
+              <View style={styles.stat}>
+                <Text style={[styles.statNum, { color: colors.primary }]}>
+                  {user.isVerified ? "✓" : "—"}
+                </Text>
+                <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>Verified</Text>
+              </View>
+            </View>
+          )}
+
           {/* Safety notice */}
           <View style={[styles.safetyNotice, { backgroundColor: colors.muted, borderColor: colors.border }]}>
             <Ionicons name="shield-checkmark-outline" size={18} color={colors.mutedForeground} />
@@ -184,7 +307,7 @@ export default function ProfileScreen() {
             </Text>
           </View>
 
-          {/* Block option */}
+          {/* Block */}
           <Pressable
             style={[styles.blockBtn, { borderColor: colors.destructive + "40" }]}
             onPress={handleBlock}
@@ -198,30 +321,31 @@ export default function ProfileScreen() {
       {/* Bottom action bar */}
       <View style={[styles.actionBar, { backgroundColor: colors.background, borderTopColor: colors.border, paddingBottom: botPad + 8 }]}>
         <Pressable
-          style={[styles.secondaryActionBtn, { borderColor: colors.border, backgroundColor: colors.card }]}
-          onPress={handleBlock}
+          style={[styles.secondaryBtn, {
+            borderColor: liked ? "#EF4444" : colors.border,
+            backgroundColor: liked ? "#EF444415" : colors.card,
+          }]}
+          onPress={handleLike}
         >
-          <Ionicons name="close" size={22} color={colors.mutedForeground} />
+          <Ionicons name={liked ? "heart" : "heart-outline"} size={22} color={liked ? "#EF4444" : colors.mutedForeground} />
         </Pressable>
 
         <Pressable
-          style={[styles.messageActionBtn, { backgroundColor: colors.primary }]}
+          style={[styles.messageBtn, { backgroundColor: colors.primary }]}
           onPress={handleMessage}
         >
           <Ionicons name="chatbubble-ellipses-outline" size={20} color="#fff" />
-          <Text style={styles.messageBtnText}>Send Message</Text>
+          <Text style={styles.messageBtnText}>Message</Text>
         </Pressable>
 
         <Pressable
-          style={[
-            styles.secondaryActionBtn,
-            liked
-              ? { backgroundColor: "#EF4444", borderColor: "#EF4444" }
-              : { borderColor: colors.border, backgroundColor: colors.card },
-          ]}
-          onPress={handleLike}
+          style={[styles.secondaryBtn, {
+            borderColor: favorited ? "#F59E0B" : colors.border,
+            backgroundColor: favorited ? "#F59E0B15" : colors.card,
+          }]}
+          onPress={handleFavorite}
         >
-          <Ionicons name={liked ? "heart" : "heart-outline"} size={22} color={liked ? "#fff" : colors.mutedForeground} />
+          <Ionicons name={favorited ? "star" : "star-outline"} size={22} color={favorited ? "#F59E0B" : colors.mutedForeground} />
         </Pressable>
       </View>
     </View>
@@ -233,12 +357,13 @@ const styles = StyleSheet.create({
   notFoundText: { fontSize: 16, fontFamily: "Inter_400Regular", marginTop: 12 },
   backLink: { marginTop: 20, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12 },
   backLinkText: { fontSize: 15, fontFamily: "Inter_500Medium" },
-  heroWrap: { height: 460, position: "relative" },
+  heroWrap: { height: 480, position: "relative" },
   topBar: {
     flexDirection: "row",
     justifyContent: "space-between",
     paddingHorizontal: 16,
   },
+  topRight: { flexDirection: "row", gap: 8 },
   navBtn: {
     width: 42,
     height: 42,
@@ -246,11 +371,57 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  photoDots: {
+    position: "absolute",
+    top: 14,
+    left: 0,
+    right: 0,
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 6,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+  },
+  dotActive: {
+    width: 18,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: "#fff",
+  },
+  photoTapLeft: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    width: "35%",
+    height: "100%",
+  },
+  photoTapRight: {
+    position: "absolute",
+    top: 0,
+    right: 0,
+    width: "35%",
+    height: "100%",
+  },
+  boostPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    borderRadius: 100,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    alignSelf: "flex-start",
+    marginBottom: 6,
+  },
+  boostPillText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#F59E0B" },
   heroBottom: { position: "absolute", bottom: 20, left: 20, right: 20 },
   heroNameRow: { flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" },
   heroName: { fontSize: 30, fontFamily: "Inter_700Bold", color: "#fff", letterSpacing: -0.5 },
   verifiedBadge: { width: 24, height: 24, borderRadius: 12, alignItems: "center", justifyContent: "center" },
-  heroMeta: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 10 },
+  heroMeta: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 10 },
   onlinePill: {
     flexDirection: "row",
     alignItems: "center",
@@ -260,19 +431,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  onlineDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#22C55E" },
+  onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#22C55E" },
   onlineText: { fontSize: 13, fontFamily: "Inter_500Medium", color: "#fff" },
   lastActive: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.7)" },
   metaChip: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: 4,
     backgroundColor: "rgba(0,0,0,0.35)",
     borderRadius: 100,
     paddingHorizontal: 10,
     paddingVertical: 5,
   },
-  metaChipText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)" },
+  metaChipText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)" },
+  photoPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(0,0,0,0.4)",
+    borderRadius: 100,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    alignSelf: "flex-end",
+    marginTop: 8,
+  },
+  photoPillText: { fontSize: 11, fontFamily: "Inter_400Regular", color: "rgba(255,255,255,0.85)" },
   identityBar: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -281,15 +464,28 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     borderBottomWidth: 1,
   },
-  identityPill: { borderRadius: 100, paddingHorizontal: 14, paddingVertical: 7 },
+  identityPill: { borderRadius: 100, paddingHorizontal: 12, paddingVertical: 6 },
   identityText: { fontSize: 13, fontFamily: "Inter_500Medium" },
   content: { padding: 16, gap: 12 },
   section: { borderRadius: 18, borderWidth: 1, padding: 16, gap: 10 },
   sectionLabel: { fontSize: 11, fontFamily: "Inter_600SemiBold", textTransform: "uppercase", letterSpacing: 0.7 },
   bioText: { fontSize: 15, fontFamily: "Inter_400Regular", lineHeight: 23 },
+  attrRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  attrLabel: { fontSize: 13, fontFamily: "Inter_400Regular", width: 90 },
+  attrValue: { fontSize: 14, fontFamily: "Inter_500Medium", flex: 1 },
   chipRow: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chip: { borderWidth: 1, borderRadius: 100, paddingHorizontal: 12, paddingVertical: 6 },
   chipText: { fontSize: 13, fontFamily: "Inter_500Medium" },
+  statsRow: {
+    flexDirection: "row",
+    borderRadius: 16,
+    borderWidth: 1,
+    overflow: "hidden",
+  },
+  stat: { flex: 1, alignItems: "center", paddingVertical: 14 },
+  statNum: { fontSize: 20, fontFamily: "Inter_700Bold" },
+  statLabel: { fontSize: 11, fontFamily: "Inter_400Regular", marginTop: 3 },
+  statDiv: { width: 1, marginVertical: 10 },
   safetyNotice: {
     flexDirection: "row",
     alignItems: "flex-start",
@@ -321,18 +517,18 @@ const styles = StyleSheet.create({
     paddingTop: 14,
     borderTopWidth: 1,
   },
-  secondaryActionBtn: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
+  secondaryBtn: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },
-  messageActionBtn: {
+  messageBtn: {
     flex: 1,
-    height: 54,
-    borderRadius: 27,
+    height: 52,
+    borderRadius: 26,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
