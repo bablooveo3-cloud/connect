@@ -22,8 +22,8 @@ import { MOCK_USERS, MockUser } from "@/data/mockData";
 import * as Haptics from "expo-haptics";
 
 const { width } = Dimensions.get("window");
-const CARD_GAP = 8;
-const H_PAD = 12;
+const CARD_GAP = 3;
+const H_PAD = 3;
 const CARD_WIDTH = (width - H_PAD * 2 - CARD_GAP) / 2;
 
 const DISTANCE_OPTIONS = ["0.5 km", "1 km", "2 km", "5 km", "10 km", "Any"];
@@ -111,19 +111,16 @@ export default function NearbyScreen() {
     }
   };
 
-  function renderColumn(items: MockUser[], offset = false) {
+  function renderColumn(items: MockUser[]) {
     return (
-      <View style={{ width: CARD_WIDTH, gap: 0, marginTop: offset ? 18 : 0 }}>
-        {items.map((user) => (
+      <View style={{ width: CARD_WIDTH, gap: CARD_GAP }}>
+        {items.map((user, idx) => (
           <UserCard
             key={user.id}
             user={user}
             onPress={() => router.push(`/profile/${user.id}`)}
-            onLike={() => handleLike(user.id)}
-            onMessage={() => handleMessage(user.id)}
             width={CARD_WIDTH}
-            tall={user.id === "1" || user.id === "4" || user.id === "9"}
-            isLiked={likedIds.has(user.id)}
+            tall={idx % 5 === 0}
           />
         ))}
       </View>
@@ -224,7 +221,7 @@ export default function NearbyScreen() {
         ) : (
           <View style={styles.columns}>
             {renderColumn(leftCol)}
-            {renderColumn(rightCol, true)}
+            {renderColumn(rightCol)}
           </View>
         )}
       </ScrollView>
